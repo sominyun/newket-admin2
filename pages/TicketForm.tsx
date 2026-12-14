@@ -753,14 +753,14 @@ const TicketForm: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           {!isEdit && (
             <section className="space-y-4 rounded-lg bg-white p-6 shadow">
-              <h2 className="text-lg font-semibold">예매처 크롤링</h2>
+              <h2 className="text-lg font-semibold">자동 완성</h2>
               <div className="flex flex-wrap gap-3">
                 <TextInput
                   className="flex-1"
                   id="crawlUrl"
                   value={crawlUrl}
                   onChange={(e) => setCrawlUrl(e.target.value)}
-                  placeholder="티켓 예매처 붙여넣기"
+                  placeholder="https://m.ticket.yes24.com/Notice/18925?order=2"
                   autoComplete="off"
                 />
                 <Button
