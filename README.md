@@ -1,4 +1,4 @@
-# Newket Admin v2
+# Newket Admin
 
 공연 티켓 오픈 정보 서비스 **Newket**의 관리자(어드민) 웹 애플리케이션입니다.
 콘서트·페스티벌·뮤지컬 티켓 정보와 아티스트, 공연장 데이터를 한 곳에서 조회·등록·수정할 수 있습니다.
@@ -55,7 +55,7 @@
 ## 프로젝트 구조
 
 ```
-newket-admin-v2
+newket-admin
 ├── components/              # UI 컴포넌트
 │   ├── artist/              # 아티스트 목록 · 그룹 매핑 테이블
 │   ├── common/              # 공용 그리드(편집/읽기 전용), Kbd 뱃지
