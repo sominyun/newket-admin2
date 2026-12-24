@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HiMinus, HiPlus } from "react-icons/hi";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArtistThumbnail } from "../components/common/ArtistThumbnail";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
 import {
   createMusicalTicket,
@@ -97,11 +98,13 @@ function mapFetchedTicket(
         ? {
             artistId: artist.artistId,
             name: artist.name,
+            imageUrl: artist.imageUrl,
             role: artist.role ?? "",
           }
         : {
             artistId: artist.artistId,
             name: artist.name,
+            imageUrl: artist.imageUrl,
           },
     ),
     ticketEventSchedule: data.ticketEventSchedule.map((schedule) => ({
@@ -406,18 +409,20 @@ function ArtistSearchField({
                   <button
                     type="button"
                     disabled={alreadyAdded}
-                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400"
                     onClick={() => {
                       onAdd(
                         isMusical
                           ? {
                               artistId: artist.artistId,
                               name: artist.name,
+                              imageUrl: artist.imageUrl,
                               role: "",
                             }
                           : {
                               artistId: artist.artistId,
                               name: artist.name,
+                              imageUrl: artist.imageUrl,
                             },
                       );
                       setResults([]);
@@ -425,8 +430,14 @@ function ArtistSearchField({
                       setShowResults(false);
                     }}
                   >
-                    {renderBoldText(artist.name)}
-                    {alreadyAdded ? " (추가됨)" : ""}
+                    <ArtistThumbnail
+                      src={artist.imageUrl}
+                      alt={stripMarkdownBold(artist.name)}
+                    />
+                    <span>
+                      {renderBoldText(artist.name)}
+                      {alreadyAdded ? " (추가됨)" : ""}
+                    </span>
                   </button>
                 </li>
               );
@@ -460,8 +471,12 @@ function ArtistSearchField({
               }`}
             >
               <TextInput value={artist.artistId} readOnly disabled />
-              <div className="flex min-h-[42px] items-center rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900">
-                {renderBoldText(artist.name)}
+              <div className="flex min-h-[42px] items-center gap-2 rounded-lg border border-gray-300 bg-gray-50 px-2 py-1 text-sm text-gray-900">
+                <ArtistThumbnail
+                  src={artist.imageUrl}
+                  alt={stripMarkdownBold(artist.name)}
+                />
+                <span>{renderBoldText(artist.name)}</span>
               </div>
               {isMusical && (
                 <TextInput
@@ -525,11 +540,13 @@ const TicketForm: React.FC = () => {
                 ? {
                   artistId: artist.artistId,
                   name: artist.name,
+                  imageUrl: artist.imageUrl,
                   role: artist.role ?? "",
                 }
                 : {
                   artistId: artist.artistId,
                   name: artist.name,
+                  imageUrl: artist.imageUrl,
                 },
         ),
         place: ticket.place ?? "",

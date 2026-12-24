@@ -11,6 +11,7 @@ export type SaleStatus = "before-sale" | "on-sale" | "after-sale";
 export interface Artist {
   artistId: number;
   name: string;
+  imageUrl?: string | null;
   role?: string;
 }
 
@@ -68,6 +69,7 @@ export interface CreateTicketRequest {
 export interface MusicalArtist {
   artistId: number;
   name: string;
+  imageUrl?: string | null;
   role: string;
 }
 
