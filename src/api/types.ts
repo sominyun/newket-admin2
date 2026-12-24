@@ -1,5 +1,11 @@
 export type Genre = "CONCERT" | "FESTIVAL" | "MUSICAL";
-export type TicketProvider = "INTERPARK" | "YES24" | "MELON" | "TICKETLINK";
+export type TicketProvider =
+  | "INTERPARK"
+  | "YES24"
+  | "MELON"
+  | "TICKETLINK"
+  | "COUPANGPLAY"
+  | "NAVERRESERVATION";
 export type SaleStatus = "before-sale" | "on-sale" | "after-sale";
 
 export interface Artist {
@@ -141,6 +147,8 @@ export const PROVIDER_LABELS: Record<TicketProvider, string> = {
   YES24: "yes24티켓",
   MELON: "멜론티켓",
   TICKETLINK: "티켓링크",
+  COUPANGPLAY: "쿠팡플레이",
+  NAVERRESERVATION: "네이버 예약",
 };
 
 export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
