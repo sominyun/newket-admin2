@@ -16,6 +16,10 @@ import { HiMinus, HiPlus } from "react-icons/hi";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArtistThumbnail } from "../components/common/ArtistThumbnail";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
+import {
+  ArtistSuggestionList,
+  type PendingArtist,
+} from "../components/ticket/ArtistSuggestionList";
 import { EventTimeFiller } from "../components/ticket/EventTimeFiller";
 import { PlaceSuggestionCard } from "../components/ticket/PlaceSuggestionCard";
 import {
@@ -30,6 +34,7 @@ import {
 } from "../src/api/ticketApi";
 import {
   Artist,
+  ArtistTableDto,
   CreateMusicalRequest,
   CreateTicketRequest,
   Genre,
@@ -41,6 +46,7 @@ import {
   TicketProvider,
   TicketSaleSchedule,
   TicketSaleUrl,
+  UnmatchedArtist,
 } from "../src/api/types";
 
 const ADDITIONAL_INFO_SECTIONS = [
@@ -66,6 +72,11 @@ VIP석 165,000원
 
 const emptyArtist = (isMusical: boolean): Artist =>
   isMusical ? { artistId: 0, name: "", role: "" } : { artistId: 0, name: "" };
+
+const toPendingArtist = (artist: UnmatchedArtist): PendingArtist => ({
+  ...artist,
+  key: crypto.randomUUID(),
+});
 
 const emptyEventSchedule = (): TicketEventSchedule => ({
   day: "",
@@ -360,12 +371,14 @@ function ArtistSearchField({
   onAdd,
   onUpdate,
   onRemove,
+  onCreate,
 }: {
   artists: Artist[];
   isMusical: boolean;
   onAdd: (artist: Artist) => void;
   onUpdate: (artist: Artist) => void;
   onRemove: (artistId: number) => void;
+  onCreate: (name: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Artist[]>([]);
@@ -434,7 +447,7 @@ function ArtistSearchField({
           <p className="mt-1 text-sm text-red-600">{searchError}</p>
         )}
 
-        {showResults && results.length > 0 && (
+        {showResults && debouncedQuery.trim() && (
           <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow">
             {results.map((artist) => {
               const alreadyAdded = artists.some(
@@ -479,6 +492,20 @@ function ArtistSearchField({
                 </li>
               );
             })}
+            <li>
+              <button
+                type="button"
+                className="w-full px-3 py-2 text-left text-sm text-blue-600 hover:bg-gray-100"
+                onClick={() => {
+                  onCreate(debouncedQuery.trim());
+                  setResults([]);
+                  setQuery("");
+                  setShowResults(false);
+                }}
+              >
+                + "{debouncedQuery.trim()}" 새 아티스트로 추가
+              </button>
+            </li>
           </ul>
         )}
       </div>
@@ -554,6 +581,7 @@ const TicketForm: React.FC = () => {
   const [crawlUrl, setCrawlUrl] = useState("");
   const [additionalInfo, setAdditionalInfo] = useState("");
   const [crawling, setCrawling] = useState(false);
+  const [pendingArtists, setPendingArtists] = useState<PendingArtist[]>([]);
   const [suggestedPlaceQuery, setSuggestedPlaceQuery] = useState<string>();
   const [autoFillOpen, setAutoFillOpen] = useState(!isEdit);
   const [crawled, setCrawled] = useState(false);
@@ -639,6 +667,15 @@ const TicketForm: React.FC = () => {
     });
   };
 
+  const addResolvedArtist = (resolved: ArtistTableDto, role: string) => {
+    const artist: Artist = {
+      artistId: resolved.artistId,
+      name: `**${resolved.name}** ${resolved.subName ?? ""} ${resolved.nickname ?? ""}`,
+      imageUrl: resolved.imageUrl,
+    };
+    addArtistFromSearch(isMusical ? { ...artist, role } : artist);
+  };
+
   const updateArtistFromSearch = (artist: Artist) => {
     setForm((prev) => ({
       ...prev,
@@ -676,7 +713,7 @@ const TicketForm: React.FC = () => {
     setError(null);
 
     try {
-      const { datesWithoutTime, noticePlace, ...fetched } =
+      const { unmatchedArtists, datesWithoutTime, noticePlace, ...fetched } =
         await fetchTicketFromUrl(
           crawlUrl.trim(),
           additionalInfo.trim(),
@@ -693,6 +730,7 @@ const TicketForm: React.FC = () => {
         ticketEventSchedule:
           schedules.length > 0 ? schedules : [emptyEventSchedule()],
       }));
+      setPendingArtists(unmatchedArtists.map(toPendingArtist));
       setNoticePlace(noticePlace);
       setPendingPlace(fetched.place ? null : noticePlace);
       setCrawled(true);
@@ -723,6 +761,13 @@ const TicketForm: React.FC = () => {
 
     if (form.artists.length === 0) {
       showError("아티스트를 검색하여 추가해주세요.");
+      return;
+    }
+
+    if (pendingArtists.length > 0) {
+      showError(
+        `확인이 필요한 아티스트가 ${pendingArtists.length}명 남아 있습니다. 추가하거나 제외해주세요.`,
+      );
       return;
     }
 
@@ -828,6 +873,7 @@ const TicketForm: React.FC = () => {
             ...emptyForm(newGenre, !isEdit),
             genre: newGenre,
           });
+          setPendingArtists([]);
           setPendingPlace(null);
           setNoticePlace(null);
           setCrawled(false);
@@ -1360,6 +1406,20 @@ const TicketForm: React.FC = () => {
                   onAdd={addArtistFromSearch}
                   onUpdate={updateArtistFromSearch}
                   onRemove={removeArtist}
+                  onCreate={(name) =>
+                    setPendingArtists((prev) => [
+                      toPendingArtist({ name, role: "" }),
+                      ...prev,
+                    ])
+                  }
+                />
+
+                <ArtistSuggestionList
+                  artists={pendingArtists}
+                  title={form.title}
+                  genre={form.genre}
+                  onChange={setPendingArtists}
+                  onResolve={addResolvedArtist}
                 />
               </section>
 

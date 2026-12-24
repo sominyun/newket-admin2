@@ -15,6 +15,11 @@ export interface Artist {
   role?: string;
 }
 
+export interface UnmatchedArtist {
+  name: string;
+  role: string;
+}
+
 export interface TicketEventSchedule {
   day: string;
   time: string;
@@ -86,6 +91,7 @@ export interface CreateMusicalRequest {
 }
 
 export type FetchedTicket = (CreateTicketRequest | CreateMusicalRequest) & {
+  unmatchedArtists: UnmatchedArtist[];
   datesWithoutTime: string[];
   noticePlace: string | null;
 };
@@ -125,7 +131,31 @@ export interface ArtistTableDto {
 export interface ArtistCrawlDto {
   name: string;
   subName: string;
+  nickname: string;
   imageUrl: string;
+  profile: string;
+}
+
+export interface ArtistSuggestionRequest {
+  genre: Genre;
+  name: string;
+  query?: string;
+}
+
+export interface ArtistSuggestion {
+  candidates: ArtistTableDto[];
+  crawled: ArtistCrawlDto[];
+}
+
+export interface ArtistVerificationRequest {
+  title: string;
+  genre: Genre;
+  artists: { name: string; role: string; profile: string }[];
+}
+
+export interface ArtistVerification {
+  samePerson: boolean;
+  reason: string;
 }
 
 export type EditableArtistRow = Omit<ArtistTableDto, "artistId"> & {
