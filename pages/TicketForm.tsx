@@ -54,7 +54,7 @@ const emptySaleSchedule = (): TicketSaleSchedule => ({
 });
 
 const emptySaleUrl = (): TicketSaleUrl => ({
-  ticketProvider: "",
+  ticketProvider: "INTERPARK",
   url: "",
   isDirectUrl: false,
   ticketSaleSchedules: [emptySaleSchedule()],
@@ -852,7 +852,7 @@ const TicketForm: React.FC = () => {
                           ticketSaleUrls: [
                             ...prev.ticketSaleUrls,
                             {
-                              ticketProvider: "",
+                              ticketProvider: "INTERPARK",
                               url: "",
                               isDirectUrl: false,
                               ticketSaleSchedules: schedules,
