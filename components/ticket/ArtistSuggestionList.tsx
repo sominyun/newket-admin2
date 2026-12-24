@@ -75,9 +75,10 @@ function ArtistSuggestionForm({
   const profile = crawled[0];
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
   const picked = pickedIndex !== null;
+  const registered = candidates.length > 0;
+  const [adding, setAdding] = useState(!registered || Boolean(artist.query));
   const verification =
     typeof artist.verification === "object" ? artist.verification : null;
-  const [open, setOpen] = useState(Boolean(artist.query));
   const [name, setName] = useState(profile?.name ?? artist.name);
   const [subName, setSubName] = useState(profile?.subName ?? "");
   const [nickname, setNickname] = useState(profile?.nickname ?? "");
@@ -85,9 +86,6 @@ function ArtistSuggestionForm({
   const [query, setQuery] = useState(artist.query ?? artist.name);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const verified =
-    candidates.length === 0 && (picked || verification?.samePerson);
 
   const pickProfile = (index: number) => {
     setPickedIndex(index);
@@ -121,14 +119,13 @@ function ArtistSuggestionForm({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <ArtistThumbnail
-          src={imageUrl}
-          alt={name}
-          className="h-14 w-14"
-        />
+        {!registered && (
+          <ArtistThumbnail src={imageUrl} alt={name} className="h-14 w-14" />
+        )}
         <div className="min-w-[120px] flex-1 space-y-1 text-sm text-gray-900">
           <p>
-            <strong>{artist.name}</strong> {subName} {nickname}
+            <strong>{artist.name}</strong>
+            {!registered && ` ${subName} ${nickname}`}
             {artist.role && ` · ${artist.role}`}
           </p>
           <div className="flex">
@@ -139,77 +136,76 @@ function ArtistSuggestionForm({
             />
           </div>
         </div>
-        <div className="flex gap-2">
-          {verified && !open && (
-            <Button
-              type="button"
-              size="xs"
-              color="blue"
-              disabled={saving}
-              onClick={handleCreate}
-            >
-              {saving ? "추가 중..." : "추가"}
-            </Button>
-          )}
-          <Button
-            type="button"
-            size="xs"
-            color={verified || open ? "light" : "blue"}
-            aria-expanded={open}
-            onClick={() => setOpen((prev) => !prev)}
-          >
-            {open ? "접기" : verified ? "자세히" : "확인하기"}
-          </Button>
-          <Button type="button" size="xs" color="light" onClick={onRemove}>
-            제외
-          </Button>
-        </div>
+        <Button type="button" size="xs" color="light" onClick={onRemove}>
+          제외
+        </Button>
       </div>
 
-      {crawled.length > 1 && (
-        <div className="space-y-1">
-          <p className="text-xs text-gray-500">
-            같은 이름 {crawled.length}명 중 출연자를 선택하세요.
+      {registered && (
+        <div className="space-y-2 rounded-lg bg-blue-50 p-3">
+          <p className="text-sm font-medium text-blue-900">
+            이미 등록된 아티스트인지 확인해주세요.
           </p>
-          <ArtistProfilePicker
-            profiles={crawled}
-            selectedIndex={pickedIndex ?? 0}
-            onSelect={pickProfile}
-          />
+          {candidates.map((candidate) => (
+            <div key={candidate.artistId} className="flex items-center gap-3">
+              <ArtistThumbnail
+                src={candidate.imageUrl}
+                alt={candidate.name}
+                className="h-14 w-14"
+              />
+              <p className="flex-1 text-sm text-gray-900">
+                <strong>{candidate.name}</strong> {candidate.subName}{" "}
+                {candidate.nickname}
+              </p>
+              <Button
+                type="button"
+                size="xs"
+                color="blue"
+                onClick={() => onResolve(candidate)}
+              >
+                이 아티스트로 연결
+              </Button>
+            </div>
+          ))}
         </div>
       )}
 
-      {open && (
+      {!adding && (
+        <Button
+          type="button"
+          size="xs"
+          color="light"
+          onClick={() => setAdding(true)}
+        >
+          목록에 없음 · 새로 추가하기
+        </Button>
+      )}
+
+      {adding && (
         <>
-          {candidates.length > 0 && (
-            <div className="space-y-2 rounded-lg bg-blue-50 p-3">
-              <p className="text-sm font-medium text-blue-900">
-                이미 등록된 아티스트인지 확인해주세요.
+          {registered && (
+            <div className="flex items-center gap-3 border-t border-gray-200 pt-3">
+              <ArtistThumbnail
+                src={imageUrl}
+                alt={name}
+                className="h-14 w-14"
+              />
+              <p className="text-sm text-gray-900">
+                <strong>{name}</strong> {subName} {nickname}
               </p>
-              {candidates.map((candidate) => (
-                <div
-                  key={candidate.artistId}
-                  className="flex items-center gap-3"
-                >
-                  <ArtistThumbnail
-                    src={candidate.imageUrl}
-                    alt={candidate.name}
-                    className="h-14 w-14"
-                  />
-                  <p className="flex-1 text-sm text-gray-900">
-                    <strong>{candidate.name}</strong> {candidate.subName}{" "}
-                    {candidate.nickname}
-                  </p>
-                  <Button
-                    type="button"
-                    size="xs"
-                    color="blue"
-                    onClick={() => onResolve(candidate)}
-                  >
-                    이 아티스트로 연결
-                  </Button>
-                </div>
-              ))}
+            </div>
+          )}
+
+          {crawled.length > 1 && (
+            <div className="space-y-1">
+              <p className="text-xs text-gray-500">
+                같은 이름 {crawled.length}명 중 출연자를 선택하세요.
+              </p>
+              <ArtistProfilePicker
+                profiles={crawled}
+                selectedIndex={pickedIndex ?? 0}
+                onSelect={pickProfile}
+              />
             </div>
           )}
 
