@@ -4,8 +4,6 @@ import type {
   ArtistSuggestion,
   ArtistSuggestionRequest,
   ArtistTableDto,
-  ArtistVerification,
-  ArtistVerificationRequest,
 } from "./types.ts";
 
 export function getAllArtists() {
@@ -22,10 +20,6 @@ export function createArtist(artist: ArtistTableDto) {
 
 export function suggestArtist(request: ArtistSuggestionRequest) {
   return apiPost<ArtistSuggestion>(`/artist/suggest`, request);
-}
-
-export function verifyArtists(request: ArtistVerificationRequest) {
-  return apiPost<(ArtistVerification | null)[]>(`/artist/verify`, request);
 }
 
 export function crawlArtist(query: string) {

@@ -1493,7 +1493,6 @@ const TicketForm: React.FC = () => {
 
                 <ArtistSuggestionList
                   artists={pendingArtists}
-                  title={form.title}
                   genre={form.genre}
                   onChange={setPendingArtists}
                   onResolve={addResolvedArtist}

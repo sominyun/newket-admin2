@@ -9,15 +9,10 @@ import {
 import { useEffect, useState } from "react";
 import { ArtistProfilePicker } from "../common/ArtistProfilePicker";
 import { ArtistThumbnail } from "../common/ArtistThumbnail";
-import {
-  createArtist,
-  suggestArtist,
-  verifyArtists,
-} from "../../src/api/artistApi";
+import { createArtist, suggestArtist } from "../../src/api/artistApi";
 import type {
   ArtistSuggestion,
   ArtistTableDto,
-  ArtistVerification,
   Genre,
   UnmatchedArtist,
 } from "../../src/api/types";
@@ -26,36 +21,17 @@ export interface PendingArtist extends UnmatchedArtist {
   key: string;
   query?: string;
   suggestion?: ArtistSuggestion;
-  verification?: ArtistVerification | "loading" | "failed";
   error?: string;
 }
 
-function SuggestionBadge({
-  suggestion,
-  verification,
-  picked,
-}: {
-  suggestion: ArtistSuggestion;
-  verification: PendingArtist["verification"];
-  picked: boolean;
-}) {
+function SuggestionBadge({ suggestion }: { suggestion: ArtistSuggestion }) {
   if (suggestion.candidates.length > 0) {
     return <Badge color="info">등록된 이름 있음</Badge>;
   }
   if (suggestion.crawled.length === 0) {
     return <Badge color="failure">프로필 없음</Badge>;
   }
-  if (picked) {
-    return <Badge color="success">직접 선택</Badge>;
-  }
-  if (!verification || verification === "loading") {
-    return <Badge color="gray">AI 확인 중</Badge>;
-  }
-  return verification !== "failed" && verification.samePerson ? (
-    <Badge color="success">출연자와 일치</Badge>
-  ) : (
-    <Badge color="warning">확인 필요</Badge>
-  );
+  return null;
 }
 
 function ArtistSuggestionForm({
@@ -73,12 +49,9 @@ function ArtistSuggestionForm({
 }) {
   const { candidates, crawled } = suggestion;
   const profile = crawled[0];
-  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
-  const picked = pickedIndex !== null;
+  const [pickedIndex, setPickedIndex] = useState(0);
   const registered = candidates.length > 0;
   const [adding, setAdding] = useState(!registered || Boolean(artist.query));
-  const verification =
-    typeof artist.verification === "object" ? artist.verification : null;
   const [name, setName] = useState(profile?.name ?? artist.name);
   const [subName, setSubName] = useState(profile?.subName ?? "");
   const [nickname, setNickname] = useState(profile?.nickname ?? "");
@@ -129,11 +102,7 @@ function ArtistSuggestionForm({
             {artist.role && ` · ${artist.role}`}
           </p>
           <div className="flex">
-            <SuggestionBadge
-              suggestion={suggestion}
-              verification={artist.verification}
-              picked={picked}
-            />
+            <SuggestionBadge suggestion={suggestion} />
           </div>
         </div>
         <Button type="button" size="xs" color="light" onClick={onRemove}>
@@ -203,25 +172,15 @@ function ArtistSuggestionForm({
               </p>
               <ArtistProfilePicker
                 profiles={crawled}
-                selectedIndex={pickedIndex ?? 0}
+                selectedIndex={pickedIndex}
                 onSelect={pickProfile}
               />
             </div>
           )}
 
-          {crawled.length === 0 ? (
+          {crawled.length === 0 && (
             <Alert color="warning">
               검색된 프로필이 없습니다. 검색어를 바꾸거나 직접 입력해주세요.
-            </Alert>
-          ) : picked ? null : !verification ? (
-            <Alert color="warning">
-              {artist.verification === "failed"
-                ? "AI 확인을 마치지 못했습니다. 프로필을 직접 확인해주세요."
-                : "AI가 출연자와 같은 사람인지 확인하고 있습니다."}
-            </Alert>
-          ) : (
-            <Alert color={verification.samePerson ? "success" : "warning"}>
-              {verification.reason}
             </Alert>
           )}
 
@@ -315,28 +274,17 @@ function ArtistSuggestionForm({
 
 export function ArtistSuggestionList({
   artists,
-  title,
   genre,
   onChange,
   onResolve,
 }: {
   artists: PendingArtist[];
-  title: string;
   genre: Genre;
   onChange: (update: (prev: PendingArtist[]) => PendingArtist[]) => void;
   onResolve: (resolved: ArtistTableDto, artist: UnmatchedArtist) => void;
 }) {
   const next = artists.find((artist) => !artist.suggestion && !artist.error);
   const nextKey = next?.key;
-  const [verifyError, setVerifyError] = useState<string | null>(null);
-  const hasFailedVerification = artists.some(
-    (artist) => artist.verification === "failed",
-  );
-  const unverified = next
-    ? []
-    : artists.filter(
-        (artist) => artist.suggestion?.crawled[0] && !artist.verification,
-      );
 
   const updateArtist = (key: string, changes: Partial<PendingArtist>) =>
     onChange((prev) =>
@@ -374,48 +322,6 @@ export function ArtistSuggestionList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nextKey]);
 
-  useEffect(() => {
-    if (unverified.length === 0) return;
-
-    const setVerifications = (
-      getVerification: (index: number) => PendingArtist["verification"],
-    ) =>
-      onChange((prev) =>
-        prev.map((artist) => {
-          const index = unverified.findIndex(
-            ({ key, suggestion }) =>
-              key === artist.key && suggestion === artist.suggestion,
-          );
-          return index < 0
-            ? artist
-            : { ...artist, verification: getVerification(index) };
-        }),
-      );
-
-    setVerifyError(null);
-    setVerifications(() => "loading");
-
-    verifyArtists({
-      title,
-      genre,
-      artists: unverified.map(({ name, role, suggestion }) => ({
-        name,
-        role,
-        profile: suggestion?.crawled[0]?.profile ?? "",
-      })),
-    })
-      .then((verifications) =>
-        setVerifications((index) => verifications[index] ?? "failed"),
-      )
-      .catch((err) => {
-        setVerifications(() => "failed");
-        setVerifyError(
-          err instanceof Error ? err.message : "AI 확인에 실패했습니다.",
-        );
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unverified.length]);
-
   if (artists.length === 0) return null;
 
   return (
@@ -434,33 +340,6 @@ export function ArtistSuggestionList({
         </Button>
       </div>
 
-      {hasFailedVerification && (
-        <Alert color="warning">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="flex-1">
-              {verifyError ?? "일부 아티스트는 AI가 확인하지 못했어요."} 기다리지
-              않고 프로필을 직접 확인해 추가해도 됩니다.
-            </p>
-            <Button
-              type="button"
-              size="xs"
-              color="light"
-              onClick={() =>
-                onChange((prev) =>
-                  prev.map((artist) =>
-                    artist.verification === "failed"
-                      ? { ...artist, verification: undefined }
-                      : artist,
-                  ),
-                )
-              }
-            >
-              AI 확인 다시 하기
-            </Button>
-          </div>
-        </Alert>
-      )}
-
       {artists.map((artist) => (
         <div
           key={artist.key}
@@ -478,7 +357,6 @@ export function ArtistSuggestionList({
                 updateArtist(artist.key, {
                   query,
                   suggestion: undefined,
-                  verification: undefined,
                 })
               }
               onRemove={() => removeArtist(artist.key)}

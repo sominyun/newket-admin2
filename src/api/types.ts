@@ -136,7 +136,6 @@ export interface ArtistCrawlDto {
   subName: string;
   nickname: string;
   imageUrl: string;
-  profile: string;
 }
 
 export interface ArtistSuggestionRequest {
@@ -148,17 +147,6 @@ export interface ArtistSuggestionRequest {
 export interface ArtistSuggestion {
   candidates: ArtistTableDto[];
   crawled: ArtistCrawlDto[];
-}
-
-export interface ArtistVerificationRequest {
-  title: string;
-  genre: Genre;
-  artists: { name: string; role: string; profile: string }[];
-}
-
-export interface ArtistVerification {
-  samePerson: boolean;
-  reason: string;
 }
 
 export type EditableArtistRow = Omit<ArtistTableDto, "artistId"> & {
