@@ -324,7 +324,7 @@ export function ArtistSuggestionList({
   title: string;
   genre: Genre;
   onChange: (update: (prev: PendingArtist[]) => PendingArtist[]) => void;
-  onResolve: (resolved: ArtistTableDto, role: string) => void;
+  onResolve: (resolved: ArtistTableDto, artist: UnmatchedArtist) => void;
 }) {
   const next = artists.find((artist) => !artist.suggestion && !artist.error);
   const nextKey = next?.key;
@@ -471,7 +471,7 @@ export function ArtistSuggestionList({
               artist={artist}
               suggestion={artist.suggestion}
               onResolve={(resolved) => {
-                onResolve(resolved, artist.role);
+                onResolve(resolved, artist);
                 removeArtist(artist.key);
               }}
               onSearch={(query) =>

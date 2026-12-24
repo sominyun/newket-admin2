@@ -135,11 +135,13 @@ function mapFetchedTicket(
             name: artist.name,
             imageUrl: artist.imageUrl,
             role: artist.role ?? "",
+            order: artist.order,
           }
         : {
             artistId: artist.artistId,
             name: artist.name,
             imageUrl: artist.imageUrl,
+            order: artist.order,
           },
     ),
     ticketEventSchedule: data.ticketEventSchedule.map((schedule) => ({
@@ -674,18 +676,36 @@ const TicketForm: React.FC = () => {
         };
       }
 
+      const { order } = artist;
+      const index =
+        order == null
+          ? prev.artists.length
+          : prev.artists.reduce(
+              (last, item, i) =>
+                item.order != null && item.order < order ? i + 1 : last,
+              0,
+            );
+
       return {
         ...prev,
-        artists: [...prev.artists, artist],
+        artists: [
+          ...prev.artists.slice(0, index),
+          artist,
+          ...prev.artists.slice(index),
+        ],
       };
     });
   };
 
-  const addResolvedArtist = (resolved: ArtistTableDto, role: string) => {
+  const addResolvedArtist = (
+    resolved: ArtistTableDto,
+    { role, order }: UnmatchedArtist,
+  ) => {
     const artist: Artist = {
       artistId: resolved.artistId,
       name: `**${resolved.name}** ${resolved.subName ?? ""} ${resolved.nickname ?? ""}`,
       imageUrl: resolved.imageUrl,
+      order,
     };
     addArtistFromSearch(isMusical ? { ...artist, role } : artist);
   };

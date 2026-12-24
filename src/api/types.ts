@@ -13,11 +13,13 @@ export interface Artist {
   name: string;
   imageUrl?: string | null;
   role?: string;
+  order?: number | null;
 }
 
 export interface UnmatchedArtist {
   name: string;
   role: string;
+  order?: number | null;
 }
 
 export interface TicketEventSchedule {
@@ -76,6 +78,7 @@ export interface MusicalArtist {
   name: string;
   imageUrl?: string | null;
   role: string;
+  order?: number | null;
 }
 
 export interface CreateMusicalRequest {
