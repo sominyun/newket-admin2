@@ -590,6 +590,20 @@ const TicketForm: React.FC = () => {
   const additionalInfoRef = useRef<HTMLTextAreaElement>(null);
 
   const isMusical = form.genre === "MUSICAL";
+  const emptyTimeCount = form.ticketEventSchedule.filter(
+    ({ day, time }) => day && !time,
+  ).length;
+  const reviewItems = [
+    pendingPlace && { label: "공연 장소", sectionId: "basic-section" },
+    emptyTimeCount > 0 && {
+      label: `공연 시간 ${emptyTimeCount}건`,
+      sectionId: "event-section",
+    },
+    pendingArtists.length > 0 && {
+      label: `아티스트 ${pendingArtists.length}명`,
+      sectionId: "artist-section",
+    },
+  ].filter((item) => !!item);
 
   const loadTicket = useCallback(async () => {
     if (!ticketId) return;
@@ -736,6 +750,17 @@ const TicketForm: React.FC = () => {
       setCrawled(true);
       setAutoFillOpen(false);
       window.scrollTo({ top: 0 });
+
+      if (
+        !noticePlace &&
+        schedules.length === 0 &&
+        mapped.artists.length === 0 &&
+        unmatchedArtists.length === 0
+      ) {
+        setError(
+          "공지 내용을 분석하지 못했습니다. 잠시 후 '링크·추가 정보 수정'에서 다시 크롤링해주세요.",
+        );
+      }
 
       if (fetched.place) {
         setSuggestedPlaceQuery(fetched.place);
@@ -1002,13 +1027,39 @@ const TicketForm: React.FC = () => {
             </div>
           )}
 
+          {!autoFillOpen && reviewItems.length > 0 && (
+            <Alert color="warning">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong>저장 전에 확인해주세요.</strong>
+                {reviewItems.map(({ label, sectionId }) => (
+                  <Button
+                    key={sectionId}
+                    type="button"
+                    size="xs"
+                    color="light"
+                    onClick={() =>
+                      document
+                        .getElementById(sectionId)
+                        ?.scrollIntoView({ behavior: "smooth" })
+                    }
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </Alert>
+          )}
+
           <div
             className={
               autoFillOpen ? "hidden" : "grid grid-cols-1 gap-6 lg:grid-cols-2"
             }
           >
             <div className="space-y-6">
-              <section className="space-y-4 rounded-lg bg-white p-6 shadow">
+              <section
+                id="basic-section"
+                className="space-y-4 rounded-lg bg-white p-6 shadow"
+              >
                 <h2 className="text-lg font-semibold">기본 정보</h2>
                 {isEdit && genreField}
 
@@ -1271,7 +1322,10 @@ const TicketForm: React.FC = () => {
               </section>
             </div>
             <div className="space-y-6">
-              <section className="space-y-4 rounded-lg bg-white p-6 shadow">
+              <section
+                id="event-section"
+                className="space-y-4 rounded-lg bg-white p-6 shadow"
+              >
                 <ArrayFieldHeader
                   label={`공연 일시 (${form.ticketEventSchedule.length}회)`}
                   onAdd={() =>
@@ -1395,7 +1449,10 @@ const TicketForm: React.FC = () => {
                 </div>
               </section>
 
-              <section className="space-y-4 rounded-lg bg-white p-6 shadow">
+              <section
+                id="artist-section"
+                className="space-y-4 rounded-lg bg-white p-6 shadow"
+              >
                 <h3 className="text-lg font-semibold text-gray-900">
                   아티스트
                 </h3>
