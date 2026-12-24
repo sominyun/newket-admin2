@@ -87,12 +87,25 @@ export interface CreateMusicalRequest {
 
 export type FetchedTicket = (CreateTicketRequest | CreateMusicalRequest) & {
   datesWithoutTime: string[];
+  noticePlace: string | null;
 };
 
 export interface PlaceTableDto {
   id: number;
   placeName: string;
   url: string;
+}
+
+export interface PlaceCrawlDto {
+  name: string;
+  category: string;
+  address: string;
+  url: string;
+}
+
+export interface PlaceSuggestion {
+  candidates: PlaceTableDto[];
+  crawled: PlaceCrawlDto[];
 }
 
 export interface GroupTableDto {

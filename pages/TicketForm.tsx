@@ -17,6 +17,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArtistThumbnail } from "../components/common/ArtistThumbnail";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
 import { EventTimeFiller } from "../components/ticket/EventTimeFiller";
+import { PlaceSuggestionCard } from "../components/ticket/PlaceSuggestionCard";
 import {
   createMusicalTicket,
   createTicket,
@@ -229,10 +230,12 @@ function PlaceSearchField({
   value,
   suggestedQuery,
   onSelect,
+  onCreate,
 }: {
   value: string | null;
   suggestedQuery?: string;
   onSelect: (placeName: string) => void;
+  onCreate: (placeName: string) => void;
 }) {
   const [query, setQuery] = useState(value ?? "");
   const [results, setResults] = useState<PlaceTableDto[]>([]);
@@ -256,7 +259,6 @@ function PlaceSearchField({
     try {
       const places = await searchPlaces(searchText.trim());
       setResults(places);
-      setShowResults(true);
     } catch (err) {
       setResults([]);
       setSearchError(
@@ -316,7 +318,7 @@ function PlaceSearchField({
 
       {searchError && <p className="text-sm text-red-600">{searchError}</p>}
 
-      {showResults && results.length > 0 && (
+      {showResults && debouncedQuery.trim() && (
         <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow">
           {results.map((place) => (
             <li key={place.id}>
@@ -334,6 +336,18 @@ function PlaceSearchField({
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              className="w-full px-3 py-2 text-left text-sm text-blue-600 hover:bg-gray-100"
+              onClick={() => {
+                onCreate(debouncedQuery.trim());
+                setShowResults(false);
+              }}
+            >
+              + "{debouncedQuery.trim()}" 새 장소로 추가
+            </button>
+          </li>
         </ul>
       )}
     </div>
@@ -543,6 +557,8 @@ const TicketForm: React.FC = () => {
   const [suggestedPlaceQuery, setSuggestedPlaceQuery] = useState<string>();
   const [autoFillOpen, setAutoFillOpen] = useState(!isEdit);
   const [crawled, setCrawled] = useState(false);
+  const [noticePlace, setNoticePlace] = useState<string | null>(null);
+  const [pendingPlace, setPendingPlace] = useState<string | null>(null);
   const additionalInfoRef = useRef<HTMLTextAreaElement>(null);
 
   const isMusical = form.genre === "MUSICAL";
@@ -660,7 +676,7 @@ const TicketForm: React.FC = () => {
     setError(null);
 
     try {
-      const { datesWithoutTime, ...fetched } =
+      const { datesWithoutTime, noticePlace, ...fetched } =
         await fetchTicketFromUrl(
           crawlUrl.trim(),
           additionalInfo.trim(),
@@ -677,6 +693,8 @@ const TicketForm: React.FC = () => {
         ticketEventSchedule:
           schedules.length > 0 ? schedules : [emptyEventSchedule()],
       }));
+      setNoticePlace(noticePlace);
+      setPendingPlace(fetched.place ? null : noticePlace);
       setCrawled(true);
       setAutoFillOpen(false);
       window.scrollTo({ top: 0 });
@@ -810,6 +828,8 @@ const TicketForm: React.FC = () => {
             ...emptyForm(newGenre, !isEdit),
             genre: newGenre,
           });
+          setPendingPlace(null);
+          setNoticePlace(null);
           setCrawled(false);
         }}
       >
@@ -973,13 +993,33 @@ const TicketForm: React.FC = () => {
                 <PlaceSearchField
                   value={form.place}
                   suggestedQuery={suggestedPlaceQuery}
-                  onSelect={(placeName) =>
+                  onSelect={(placeName) => {
                     setForm((prev) => ({
                       ...prev,
                       place: placeName || null,
-                    }))
-                  }
+                    }));
+                    setPendingPlace(null);
+                  }}
+                  onCreate={setPendingPlace}
                 />
+
+                {noticePlace && form.place && noticePlace !== form.place && (
+                  <p className="text-sm text-gray-500">
+                    공지에 적힌 장소: {noticePlace}
+                  </p>
+                )}
+
+                {pendingPlace && (
+                  <PlaceSuggestionCard
+                    key={pendingPlace}
+                    name={pendingPlace}
+                    onResolve={(place) => {
+                      setForm((prev) => ({ ...prev, place: place.placeName }));
+                      setPendingPlace(null);
+                    }}
+                    onDismiss={() => setPendingPlace(null)}
+                  />
+                )}
               </section>
 
               <section className="rounded-lg bg-white p-6 shadow">
