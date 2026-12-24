@@ -8,6 +8,7 @@ import {
   ModalHeader,
   Select,
   Spinner,
+  Textarea,
   TextInput,
 } from "flowbite-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -39,6 +40,27 @@ import {
   TicketSaleSchedule,
   TicketSaleUrl,
 } from "../src/api/types";
+
+const ADDITIONAL_INFO_SECTIONS = [
+  "아티스트",
+  "공연일시",
+  "예매 일정",
+  "티켓 가격",
+  "장소",
+];
+
+const additionalInfoPlaceholder = (isMusical: boolean) =>
+  `예시)
+[아티스트]
+${isMusical ? "홍길동 - 로미오" : "홍길동, 김철수"}
+[공연일시]
+${isMusical ? "화·목 19:30 / 토·일 14:00, 18:30" : "1월 9일 18시, 1월 10일 17시"}
+[예매 일정]
+선예매 12/27 14시, 일반예매 12/28 14시
+[티켓 가격]
+VIP석 165,000원
+[장소]
+한전아트센터`;
 
 const emptyArtist = (isMusical: boolean): Artist =>
   isMusical ? { artistId: 0, name: "", role: "" } : { artistId: 0, name: "" };
@@ -515,8 +537,12 @@ const TicketForm: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [crawlUrl, setCrawlUrl] = useState("");
+  const [additionalInfo, setAdditionalInfo] = useState("");
   const [crawling, setCrawling] = useState(false);
   const [suggestedPlaceQuery, setSuggestedPlaceQuery] = useState<string>();
+  const [autoFillOpen, setAutoFillOpen] = useState(!isEdit);
+  const [crawled, setCrawled] = useState(false);
+  const additionalInfoRef = useRef<HTMLTextAreaElement>(null);
 
   const isMusical = form.genre === "MUSICAL";
 
@@ -612,6 +638,18 @@ const TicketForm: React.FC = () => {
     }));
   };
 
+  const addAdditionalInfoSection = (section: string) => {
+    setAdditionalInfo((prev) =>
+      prev.trim() ? `${prev.trimEnd()}\n\n[${section}]\n` : `[${section}]\n`,
+    );
+    additionalInfoRef.current?.focus();
+  };
+
+  const showError = (message: string) => {
+    setError(message);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleCrawl = async () => {
     if (!crawlUrl.trim()) {
       return;
@@ -621,18 +659,25 @@ const TicketForm: React.FC = () => {
     setError(null);
 
     try {
-      const fetched = await fetchTicketFromUrl(crawlUrl.trim(), form.genre);
+      const fetched = await fetchTicketFromUrl(
+        crawlUrl.trim(),
+        additionalInfo.trim(),
+        form.genre,
+      );
       const mapped = mapFetchedTicket(fetched, form.genre, isMusical);
       setForm((prev) => ({
         ...mapped,
         genre: prev.genre,
       }));
+      setCrawled(true);
+      setAutoFillOpen(false);
+      window.scrollTo({ top: 0 });
 
       if (fetched.place) {
         setSuggestedPlaceQuery(fetched.place);
       }
     } catch (err) {
-      setError(
+      showError(
         err instanceof Error
           ? err.message
           : "예매처 정보를 불러오는데 실패했습니다.",
@@ -646,12 +691,12 @@ const TicketForm: React.FC = () => {
     e.preventDefault();
 
     if (!form.place) {
-      setError("공연 장소를 검색하여 선택해주세요.");
+      showError("공연 장소를 검색하여 선택해주세요.");
       return;
     }
 
     if (form.artists.length === 0) {
-      setError("아티스트를 검색하여 추가해주세요.");
+      showError("아티스트를 검색하여 추가해주세요.");
       return;
     }
 
@@ -744,6 +789,31 @@ const TicketForm: React.FC = () => {
     }));
   };
 
+  const genreField = (
+    <div>
+      <Label htmlFor="genre">장르</Label>
+      <Select
+        id="genre"
+        value={form.genre}
+        disabled={isEdit}
+        onChange={(e) => {
+          const newGenre = e.target.value as Genre;
+          setForm({
+            ...emptyForm(newGenre, !isEdit),
+            genre: newGenre,
+          });
+          setCrawled(false);
+        }}
+      >
+        {Object.entries(GENRE_LABELS).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -768,18 +838,57 @@ const TicketForm: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {!isEdit && (
-            <section className="space-y-4 rounded-lg bg-white p-6 shadow">
+          {!isEdit && autoFillOpen && (
+            <section className="mx-auto max-w-3xl space-y-4 rounded-lg bg-white p-6 shadow">
               <h2 className="text-lg font-semibold">자동 완성</h2>
-              <div className="flex flex-wrap gap-3">
+              {genreField}
+              <div>
+                <Label htmlFor="crawlUrl">예매처 링크</Label>
                 <TextInput
-                  className="flex-1"
                   id="crawlUrl"
                   value={crawlUrl}
                   onChange={(e) => setCrawlUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (!crawling) void handleCrawl();
+                    }
+                  }}
                   placeholder="https://m.ticket.yes24.com/Notice/18925?order=2"
                   autoComplete="off"
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="additionalInfo">추가 정보 (선택)</Label>
+                <p className="text-sm text-gray-500">
+                  링크에 없거나 다른 내용을 그대로 붙여넣으세요. 항목 버튼으로
+                  나눠 적어도 됩니다.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {ADDITIONAL_INFO_SECTIONS.map((section) => (
+                    <Button
+                      key={section}
+                      type="button"
+                      size="xs"
+                      color="light"
+                      disabled={additionalInfo.includes(`[${section}]`)}
+                      onClick={() => addAdditionalInfoSection(section)}
+                    >
+                      <HiPlus className="mr-1 h-3 w-3" />
+                      {section}
+                    </Button>
+                  ))}
+                </div>
+                <Textarea
+                  id="additionalInfo"
+                  ref={additionalInfoRef}
+                  rows={12}
+                  value={additionalInfo}
+                  onChange={(e) => setAdditionalInfo(e.target.value)}
+                  placeholder={additionalInfoPlaceholder(isMusical)}
+                />
+              </div>
+              <div className="flex gap-3">
                 <Button
                   type="button"
                   color="blue"
@@ -788,35 +897,46 @@ const TicketForm: React.FC = () => {
                 >
                   {crawling ? "크롤링 중..." : "예매처 크롤링하기"}
                 </Button>
+                <Button
+                  type="button"
+                  color="light"
+                  disabled={crawling}
+                  onClick={() => setAutoFillOpen(false)}
+                >
+                  {crawled ? "티켓 정보로 돌아가기" : "직접 입력하기"}
+                </Button>
               </div>
             </section>
           )}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {!isEdit && !autoFillOpen && (
+            <div className="flex items-center gap-3 rounded-lg bg-white px-6 py-3 shadow">
+              <p className="min-w-0 flex-1 truncate text-sm text-gray-500">
+                <strong className="text-gray-900">
+                  {GENRE_LABELS[form.genre]}
+                </strong>{" "}
+                {crawled ? crawlUrl : "직접 입력"}
+              </p>
+              <Button
+                type="button"
+                size="xs"
+                color="light"
+                onClick={() => setAutoFillOpen(true)}
+              >
+                링크·추가 정보 수정
+              </Button>
+            </div>
+          )}
+
+          <div
+            className={
+              autoFillOpen ? "hidden" : "grid grid-cols-1 gap-6 lg:grid-cols-2"
+            }
+          >
             <div className="space-y-6">
               <section className="space-y-4 rounded-lg bg-white p-6 shadow">
                 <h2 className="text-lg font-semibold">기본 정보</h2>
-                <div>
-                  <Label htmlFor="genre">장르</Label>
-                  <Select
-                    id="genre"
-                    value={form.genre}
-                    disabled={isEdit}
-                    onChange={(e) => {
-                      const newGenre = e.target.value as Genre;
-                      setForm({
-                        ...emptyForm(newGenre, !isEdit),
-                        genre: newGenre,
-                      });
-                    }}
-                  >
-                    {Object.entries(GENRE_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
+                {isEdit && genreField}
 
                 <div>
                   <Label htmlFor="title">공연명</Label>

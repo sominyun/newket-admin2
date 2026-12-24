@@ -44,12 +44,15 @@ export function deleteTicket(ticketId: number) {
   return apiDelete(`/ticket/${ticketId}`);
 }
 
-export function fetchTicketFromUrl(text: string, genre: Genre) {
-  if (genre === "MUSICAL") {
-    return apiPost<CreateMusicalRequest>("/ticket/musical/fetch", { text });
-  }
-
-  return apiPost<CreateTicketRequest>("/ticket/fetch", { text });
+export function fetchTicketFromUrl(
+  url: string,
+  additionalInfo: string,
+  genre: Genre,
+) {
+  return apiPost<CreateTicketRequest | CreateMusicalRequest>(
+    genre === "MUSICAL" ? "/ticket/musical/fetch" : "/ticket/fetch",
+    { url, additionalInfo },
+  );
 }
 
 export function searchPlaces(text: string) {
