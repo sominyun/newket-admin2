@@ -10,10 +10,21 @@ export class ApiError extends Error {
   }
 }
 
+function parseErrorMessage(text: string): string {
+  try {
+    return JSON.parse(text).message || text;
+  } catch {
+    return text;
+  }
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const text = await response.text().catch(() => "");
-    throw new ApiError(response.status, text || response.statusText);
+    throw new ApiError(
+      response.status,
+      parseErrorMessage(text) || response.statusText,
+    );
   }
 
   if (response.status === 204) {
