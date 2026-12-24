@@ -16,6 +16,7 @@ import { HiMinus, HiPlus } from "react-icons/hi";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArtistThumbnail } from "../components/common/ArtistThumbnail";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
+import { EventTimeFiller } from "../components/ticket/EventTimeFiller";
 import {
   createMusicalTicket,
   createTicket,
@@ -659,15 +660,22 @@ const TicketForm: React.FC = () => {
     setError(null);
 
     try {
-      const fetched = await fetchTicketFromUrl(
-        crawlUrl.trim(),
-        additionalInfo.trim(),
-        form.genre,
-      );
+      const { datesWithoutTime, ...fetched } =
+        await fetchTicketFromUrl(
+          crawlUrl.trim(),
+          additionalInfo.trim(),
+          form.genre,
+        );
       const mapped = mapFetchedTicket(fetched, form.genre, isMusical);
+      const schedules = [
+        ...mapped.ticketEventSchedule,
+        ...datesWithoutTime.map((day) => ({ day, time: "" })),
+      ].sort((a, b) => a.day.localeCompare(b.day));
       setForm((prev) => ({
         ...mapped,
         genre: prev.genre,
+        ticketEventSchedule:
+          schedules.length > 0 ? schedules : [emptyEventSchedule()],
       }));
       setCrawled(true);
       setAutoFillOpen(false);
@@ -1179,7 +1187,7 @@ const TicketForm: React.FC = () => {
             <div className="space-y-6">
               <section className="space-y-4 rounded-lg bg-white p-6 shadow">
                 <ArrayFieldHeader
-                  label="공연 일시"
+                  label={`공연 일시 (${form.ticketEventSchedule.length}회)`}
                   onAdd={() =>
                     setForm((prev) => ({
                       ...prev,
@@ -1191,7 +1199,14 @@ const TicketForm: React.FC = () => {
                   }
                 />
 
-                <div className="space-y-1">
+                <EventTimeFiller
+                  schedules={form.ticketEventSchedule}
+                  onChange={(ticketEventSchedule) =>
+                    setForm((prev) => ({ ...prev, ticketEventSchedule }))
+                  }
+                />
+
+                <div className="max-h-96 space-y-1 overflow-y-auto p-1">
                   <div className="grid grid-cols-[minmax(160px,1fr)_minmax(120px,1fr)_32px] gap-3 text-gray-500">
                     <Label>날짜</Label>
                     <Label>시간</Label>
@@ -1212,6 +1227,7 @@ const TicketForm: React.FC = () => {
                       />
                       <TextInput
                         type="time"
+                        color={schedule.day && !schedule.time ? "warning" : "gray"}
                         value={schedule.time}
                         onChange={(e) =>
                           updateEventSchedule(index, "time", e.target.value)

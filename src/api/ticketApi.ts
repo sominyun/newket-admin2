@@ -3,6 +3,7 @@ import type {
   Artist,
   CreateMusicalRequest,
   CreateTicketRequest,
+  FetchedTicket,
   Genre,
   PlaceTableDto,
   SaleStatus,
@@ -49,7 +50,7 @@ export function fetchTicketFromUrl(
   additionalInfo: string,
   genre: Genre,
 ) {
-  return apiPost<CreateTicketRequest | CreateMusicalRequest>(
+  return apiPost<FetchedTicket>(
     genre === "MUSICAL" ? "/ticket/musical/fetch" : "/ticket/fetch",
     { url, additionalInfo },
   );

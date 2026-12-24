@@ -85,6 +85,10 @@ export interface CreateMusicalRequest {
   price: Price[];
 }
 
+export type FetchedTicket = (CreateTicketRequest | CreateMusicalRequest) & {
+  datesWithoutTime: string[];
+};
+
 export interface PlaceTableDto {
   id: number;
   placeName: string;
