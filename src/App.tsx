@@ -53,7 +53,7 @@ export default function App() {
             path="/ticket/:ticketId/edit"
             element={
               <Suspense fallback={<Loading />}>
-                <TicketForm />
+                <TicketForm key="edit" />
               </Suspense>
             }
           />

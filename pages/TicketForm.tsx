@@ -15,7 +15,12 @@ import {
   type ReactNode,
 } from "react";
 import { HiMinus, HiPlus } from "react-icons/hi";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { ArtistThumbnail } from "../components/common/ArtistThumbnail";
 import { HelpTip } from "../components/common/HelpTip";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
@@ -24,11 +29,17 @@ import {
   type PendingArtist,
 } from "../components/ticket/ArtistSuggestionList";
 import { EventTimeFiller } from "../components/ticket/EventTimeFiller";
+import { MergedChangeAlert } from "../components/ticket/MergedChangeAlert";
 import { PlaceSuggestionCard } from "../components/ticket/PlaceSuggestionCard";
+import {
+  SameTicketCard,
+  type SameTicket,
+} from "../components/ticket/SameTicketCard";
 import {
   createMusicalTicket,
   createTicket,
   fetchTicketFromUrl,
+  findSameTickets,
   getMusicalTicket,
   getTicket,
   searchArtists,
@@ -52,6 +63,12 @@ import {
   TicketSaleUrl,
   UnmatchedArtist,
 } from "../src/api/types";
+import { findTicketChanges, mergeCrawledTicket } from "../src/utils/ticketChanges";
+
+interface CrawledNotice {
+  form: CreateTicketRequest;
+  pendingArtists: PendingArtist[];
+}
 
 const ADDITIONAL_INFO_SECTIONS = [
   "아티스트",
@@ -390,6 +407,7 @@ function PlaceSearchField({
 
 function ArtistSearchField({
   artists,
+  newArtists,
   isMusical,
   onAdd,
   onUpdate,
@@ -397,6 +415,7 @@ function ArtistSearchField({
   onCreate,
 }: {
   artists: Artist[];
+  newArtists?: Artist[];
   isMusical: boolean;
   onAdd: (artist: Artist) => void;
   onUpdate: (artist: Artist) => void;
@@ -552,6 +571,7 @@ function ArtistSearchField({
           {artists.map((artist) => (
             <div
               key={artist.artistId}
+              data-new={newArtists?.includes(artist) || undefined}
               className={`grid items-center gap-2 ${
                 isMusical
                   ? "grid-cols-[minmax(48px,1fr)_minmax(100px,2fr)_minmax(64px,1.5fr)_32px]"
@@ -559,7 +579,13 @@ function ArtistSearchField({
               }`}
             >
               <TextInput value={artist.artistId} readOnly disabled />
-              <div className="flex min-h-[42px] items-center gap-2 rounded-lg border border-gray-300 bg-gray-50 px-2 py-1 text-sm text-gray-900">
+              <div
+                className={`flex min-h-[42px] items-center gap-2 rounded-lg border px-2 py-1 text-sm text-gray-900 ${
+                  newArtists?.includes(artist)
+                    ? "border-cyan-500 bg-cyan-50"
+                    : "border-gray-300 bg-gray-50"
+                }`}
+              >
                 <ArtistThumbnail
                   src={artist.imageUrl}
                   alt={stripMarkdownBold(artist.name)}
@@ -590,6 +616,7 @@ function ArtistSearchField({
 
 const TicketForm: React.FC = () => {
   const navigate = useNavigate();
+  const notice = useLocation().state as CrawledNotice | null;
   const { ticketId } = useParams<{ ticketId: string }>();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(ticketId);
@@ -604,15 +631,20 @@ const TicketForm: React.FC = () => {
   const [crawlUrl, setCrawlUrl] = useState("");
   const [additionalInfo, setAdditionalInfo] = useState("");
   const [crawling, setCrawling] = useState(false);
-  const [pendingArtists, setPendingArtists] = useState<PendingArtist[]>([]);
+  const [pendingArtists, setPendingArtists] = useState<PendingArtist[]>(
+    notice?.pendingArtists ?? [],
+  );
   const [suggestedPlaceQuery, setSuggestedPlaceQuery] = useState<string>();
   const [autoFillOpen, setAutoFillOpen] = useState(!isEdit);
   const [crawled, setCrawled] = useState(false);
   const [noticePlace, setNoticePlace] = useState<string | null>(null);
   const [pendingPlace, setPendingPlace] = useState<string | null>(null);
+  const [sameTickets, setSameTickets] = useState<SameTicket[]>([]);
+  const [savedTicket, setSavedTicket] = useState<CreateTicketRequest>();
   const additionalInfoRef = useRef<HTMLTextAreaElement>(null);
 
   const isMusical = form.genre === "MUSICAL";
+  const changes = savedTicket && findTicketChanges(savedTicket, form);
   const emptyTimeCount = form.ticketEventSchedule.filter(
     ({ day, time }) => day && !time,
   ).length;
@@ -641,7 +673,7 @@ const TicketForm: React.FC = () => {
         ticket = await getMusicalTicket(Number(ticketId));
       }
 
-      setForm({
+      const loaded: CreateTicketRequest = {
         genre: ticket.genre,
         artists: ticket.artists.map((artist) =>
             ticket.genre === "MUSICAL"
@@ -664,7 +696,9 @@ const TicketForm: React.FC = () => {
         ticketSaleUrls: ticket.ticketSaleUrls,
         lineupImage: ticket.lineupImage ?? "",
         price: ticket.price,
-      });
+      };
+      setSavedTicket(loaded);
+      setForm(notice ? mergeCrawledTicket(loaded, notice.form) : loaded);
     } catch (err) {
       setError(
         err instanceof Error
@@ -674,7 +708,7 @@ const TicketForm: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [ticketId]);
+  }, [ticketId, notice]);
 
   useEffect(() => {
     if (isEdit) {
@@ -788,6 +822,7 @@ const TicketForm: React.FC = () => {
       setPendingArtists(unmatchedArtists.map(toPendingArtist));
       setNoticePlace(noticePlace);
       setPendingPlace(fetched.place ? null : noticePlace);
+      setSameTickets([]);
       setCrawled(true);
       setAutoFillOpen(false);
       window.scrollTo({ top: 0 });
@@ -805,6 +840,16 @@ const TicketForm: React.FC = () => {
 
       if (fetched.place) {
         setSuggestedPlaceQuery(fetched.place);
+      }
+
+      try {
+        setSameTickets(
+          await findSameTickets(mapped.title, fetched.place || noticePlace),
+        );
+      } catch {
+        setError(
+          "이미 등록된 티켓인지 확인하지 못했습니다. 티켓 목록에서 공연명을 검색해 확인해주세요.",
+        );
       }
     } catch (err) {
       showError(
@@ -945,6 +990,7 @@ const TicketForm: React.FC = () => {
           setPendingArtists([]);
           setPendingPlace(null);
           setNoticePlace(null);
+          setSameTickets([]);
           setCrawled(false);
         }}
       >
@@ -990,7 +1036,7 @@ const TicketForm: React.FC = () => {
                   <Label htmlFor="crawlUrl">예매처 링크</Label>
                   <HelpTip
                     guide="ticket-link"
-                    text="NOL티켓, yes24, 멜론티켓, 티켓링크 주소를 넣을 수 있습니다. 예매처마다 넣어야 하는 페이지가 다릅니다."
+                    text="NOL티켓, yes24, 멜론티켓, 티켓링크 주소를 넣을 수 있습니다. 예매처마다 넣어야 하는 페이지가 다릅니다. 이미 등록된 티켓이 있으면 크롤링한 뒤 알려 줍니다."
                   />
                 </div>
                 <TextInput
@@ -1081,6 +1127,25 @@ const TicketForm: React.FC = () => {
               </Button>
             </div>
           )}
+
+          {!autoFillOpen && sameTickets.length > 0 && (
+            <SameTicketCard
+              tickets={sameTickets}
+              onMerge={(ticketId) =>
+                navigate(`/ticket/${ticketId}/edit`, {
+                  state: {
+                    form,
+                    pendingArtists: pendingArtists.map((artist) => ({
+                      ...artist,
+                      order: undefined,
+                    })),
+                  } satisfies CrawledNotice,
+                })
+              }
+            />
+          )}
+
+          {notice && changes && <MergedChangeAlert changes={changes} />}
 
           {!autoFillOpen && reviewItems.length > 0 && (
             <Alert color="warning">
@@ -1214,6 +1279,10 @@ const TicketForm: React.FC = () => {
                 {form.ticketSaleUrls.map((saleUrl, urlIndex) => (
                   <div
                     key={urlIndex}
+                    data-new={
+                      changes?.providers.includes(saleUrl.ticketProvider) ||
+                      undefined
+                    }
                     className={`space-y-4 ${urlIndex > 0 ? "border-t border-gray-200 pt-4" : ""}`}
                   >
                     <div className="flex flex-wrap gap-3">
@@ -1221,6 +1290,11 @@ const TicketForm: React.FC = () => {
                         <Label>예매처</Label>
                         <Select
                           id="ticketProvider"
+                          color={
+                            changes?.providers.includes(saleUrl.ticketProvider)
+                              ? "info"
+                              : "gray"
+                          }
                           value={saleUrl.ticketProvider}
                           onChange={(e) => {
                             const newProvider = e.target
@@ -1315,9 +1389,17 @@ const TicketForm: React.FC = () => {
                         (schedule, scheduleIndex) => (
                           <div
                             key={scheduleIndex}
+                            data-new={
+                              changes?.sales.includes(schedule) || undefined
+                            }
                             className="grid grid-cols-[minmax(100px,1fr)_minmax(140px,1fr)_minmax(100px,1fr)_32px] items-center gap-2"
                           >
                             <TextInput
+                              color={
+                                changes?.sales.includes(schedule)
+                                  ? "info"
+                                  : "gray"
+                              }
                               value={schedule.type}
                               onChange={(e) =>
                                 updateSaleSchedule(
@@ -1332,6 +1414,11 @@ const TicketForm: React.FC = () => {
                             />
                             <TextInput
                               type="date"
+                              color={
+                                changes?.sales.includes(schedule)
+                                  ? "info"
+                                  : "gray"
+                              }
                               value={schedule.day}
                               onChange={(e) =>
                                 updateSaleSchedule(
@@ -1345,6 +1432,11 @@ const TicketForm: React.FC = () => {
                             />
                             <TextInput
                               type="time"
+                              color={
+                                changes?.sales.includes(schedule)
+                                  ? "info"
+                                  : "gray"
+                              }
                               value={schedule.time}
                               onChange={(e) =>
                                 updateSaleSchedule(
@@ -1427,10 +1519,14 @@ const TicketForm: React.FC = () => {
                   {form.ticketEventSchedule.map((schedule, index) => (
                     <div
                       key={index}
+                      data-new={changes?.events.includes(schedule) || undefined}
                       className="grid grid-cols-[minmax(120px,1fr)_minmax(100px,1fr)_32px] items-center gap-2"
                     >
                       <TextInput
                         type="date"
+                        color={
+                          changes?.events.includes(schedule) ? "info" : "gray"
+                        }
                         value={schedule.day}
                         onChange={(e) =>
                           updateEventSchedule(index, "day", e.target.value)
@@ -1440,7 +1536,11 @@ const TicketForm: React.FC = () => {
                       <TextInput
                         type="time"
                         color={
-                          schedule.day && !schedule.time ? "warning" : "gray"
+                          schedule.day && !schedule.time
+                            ? "warning"
+                            : changes?.events.includes(schedule)
+                              ? "info"
+                              : "gray"
                         }
                         value={schedule.time}
                         onChange={(e) =>
@@ -1539,6 +1639,7 @@ const TicketForm: React.FC = () => {
 
                 <ArtistSearchField
                   artists={form.artists}
+                  newArtists={changes?.artists}
                   isMusical={isMusical}
                   onAdd={addArtistFromSearch}
                   onUpdate={updateArtistFromSearch}
