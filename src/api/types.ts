@@ -138,6 +138,32 @@ export interface ArtistCrawlDto {
   imageUrl: string;
 }
 
+export interface CrawledGroupArtist {
+  crawled: ArtistTableDto;
+  matched: ArtistTableDto | null;
+  candidates: ArtistTableDto[];
+}
+
+export interface CrawledGroup {
+  artist: CrawledGroupArtist;
+  members: CrawledGroupArtist[];
+}
+
+export interface ArtistCrawlResult {
+  profiles: ArtistCrawlDto[];
+  group: CrawledGroup | null;
+}
+
+export interface CreateGroupRequest {
+  group: ArtistTableDto;
+  members: ArtistTableDto[];
+}
+
+export interface CreateGroupResponse {
+  artists: ArtistTableDto[];
+  connectedCount: number;
+}
+
 export interface ArtistSuggestionRequest {
   genre: Genre;
   name: string;

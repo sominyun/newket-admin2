@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiPut } from "./client.ts";
 import type {
-  ArtistCrawlDto,
+  ArtistCrawlResult,
   ArtistSuggestion,
   ArtistSuggestionRequest,
   ArtistTableDto,
@@ -23,7 +23,7 @@ export function suggestArtist(request: ArtistSuggestionRequest) {
 }
 
 export function crawlArtist(query: string) {
-  return apiPost<ArtistCrawlDto>(
+  return apiPost<ArtistCrawlResult>(
     `/artist/crawl?query=${encodeURIComponent(query)}`,
     {},
   );
