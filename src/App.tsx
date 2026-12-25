@@ -9,6 +9,7 @@ import { AuthProvider } from "./auth/AuthContext";
 const Home = lazy(() => import("../pages/Home"));
 const TicketForm = lazy(() => import("../pages/TicketForm"));
 const Login = lazy(() => import("../pages/Login"));
+const Guide = lazy(() => import("../pages/Guide"));
 
 function Loading() {
   return (
@@ -69,6 +70,14 @@ export default function App() {
             element={
               <Suspense fallback={<Loading />}>
                 <Place />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/guide"
+            element={
+              <Suspense fallback={<Loading />}>
+                <Guide />
               </Suspense>
             }
           />

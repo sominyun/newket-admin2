@@ -52,6 +52,9 @@ export function AdminNavbar() {
         <NavbarLink href="/place" active={location.pathname === "/place"}>
           Place DB
         </NavbarLink>
+        <NavbarLink href="/guide" active={location.pathname === "/guide"}>
+          사용설명서
+        </NavbarLink>
       </NavbarCollapse>
     </Navbar>
   );
