@@ -1,6 +1,7 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "./client";
 import type {
   Artist,
+  ChangeNotification,
   CreateMusicalRequest,
   CreateTicketRequest,
   FetchedTicket,
@@ -76,15 +77,29 @@ export function createMusicalTicket(request: CreateMusicalRequest) {
   return apiPost<Ticket>("/ticket/musical", request);
 }
 
-export function updateTicket(ticketId: number, request: CreateTicketRequest) {
-  return apiPut<Ticket>(`/ticket/${ticketId}`, request);
+const toNotifyParams = ({ sale, artist }: ChangeNotification) =>
+  `?notifySale=${sale}&notifyArtist=${artist}`;
+
+export function updateTicket(
+  ticketId: number,
+  request: CreateTicketRequest,
+  notification: ChangeNotification,
+) {
+  return apiPut<Ticket>(
+    `/ticket/${ticketId}${toNotifyParams(notification)}`,
+    request,
+  );
 }
 
 export function updateMusicalTicket(
   ticketId: number,
   request: CreateMusicalRequest,
+  notification: ChangeNotification,
 ) {
-  return apiPut<Ticket>(`/ticket/musical/${ticketId}`, request);
+  return apiPut<Ticket>(
+    `/ticket/musical/${ticketId}${toNotifyParams(notification)}`,
+    request,
+  );
 }
 
 export function deleteTicket(ticketId: number) {

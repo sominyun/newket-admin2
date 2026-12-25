@@ -137,3 +137,23 @@ export function findTicketChanges(
 
 export const hasTicketChanges = (changes: TicketChanges) =>
   Object.values(changes).some((items) => items.length > 0);
+
+export const SALE_SEND_HOUR = 10;
+export const ARTIST_SEND_HOUR = 14;
+
+export function nextSendTime(hour: number) {
+  const time = new Date();
+  if (time.getHours() >= hour) time.setDate(time.getDate() + 1);
+  time.setHours(hour, 0, 0, 0);
+  return time;
+}
+
+export const formatSendTime = (time: Date) =>
+  `${time.toLocaleDateString("ko-KR", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+  })} ${time.toLocaleTimeString("ko-KR", { hour: "numeric" })}`;
+
+export const isAfter = (schedule: TicketEventSchedule, time: Date) =>
+  new Date(toTime(schedule)) > time;

@@ -35,6 +35,7 @@ import {
   SameTicketCard,
   type SameTicket,
 } from "../components/ticket/SameTicketCard";
+import { TicketChangeModal } from "../components/ticket/TicketChangeModal";
 import {
   createMusicalTicket,
   createTicket,
@@ -50,6 +51,7 @@ import {
 import {
   Artist,
   ArtistTableDto,
+  ChangeNotification,
   CreateMusicalRequest,
   CreateTicketRequest,
   Genre,
@@ -63,7 +65,15 @@ import {
   TicketSaleUrl,
   UnmatchedArtist,
 } from "../src/api/types";
-import { findTicketChanges, mergeCrawledTicket } from "../src/utils/ticketChanges";
+import {
+  ARTIST_SEND_HOUR,
+  findTicketChanges,
+  formatSendTime,
+  hasTicketChanges,
+  mergeCrawledTicket,
+  nextSendTime,
+  SALE_SEND_HOUR,
+} from "../src/utils/ticketChanges";
 
 interface CrawledNotice {
   form: CreateTicketRequest;
@@ -641,6 +651,7 @@ const TicketForm: React.FC = () => {
   const [pendingPlace, setPendingPlace] = useState<string | null>(null);
   const [sameTickets, setSameTickets] = useState<SameTicket[]>([]);
   const [savedTicket, setSavedTicket] = useState<CreateTicketRequest>();
+  const [confirmingChanges, setConfirmingChanges] = useState(false);
   const additionalInfoRef = useRef<HTMLTextAreaElement>(null);
 
   const isMusical = form.genre === "MUSICAL";
@@ -696,6 +707,7 @@ const TicketForm: React.FC = () => {
         ticketSaleUrls: ticket.ticketSaleUrls,
         lineupImage: ticket.lineupImage ?? "",
         price: ticket.price,
+        isOnSale: ticket.isOnSale,
       };
       setSavedTicket(loaded);
       setForm(notice ? mergeCrawledTicket(loaded, notice.form) : loaded);
@@ -882,6 +894,17 @@ const TicketForm: React.FC = () => {
       return;
     }
 
+    if (savedTicket?.isOnSale && changes && hasTicketChanges(changes)) {
+      setConfirmingChanges(true);
+      return;
+    }
+
+    await saveTicket();
+  };
+
+  const saveTicket = async (
+    notification: ChangeNotification = { sale: false, artist: false },
+  ) => {
     setSubmitting(true);
     setError(null);
 
@@ -891,9 +914,14 @@ const TicketForm: React.FC = () => {
           await updateMusicalTicket(
             Number(ticketId),
             buildMusicalSubmitPayload(form),
+            notification,
           );
         } else {
-          await updateTicket(Number(ticketId), buildSubmitPayload(form));
+          await updateTicket(
+            Number(ticketId),
+            buildSubmitPayload(form),
+            notification,
+          );
         }
       } else {
         if (isMusical) {
@@ -904,7 +932,15 @@ const TicketForm: React.FC = () => {
       }
       navigate("/", {
         state: {
-          message: isEdit ? "티켓을 수정했습니다." : "티켓을 추가했습니다.",
+          message: [
+            isEdit ? "티켓을 수정했습니다." : "티켓을 추가했습니다.",
+            notification.sale &&
+              `예매 일정 알림은 ${formatSendTime(nextSendTime(SALE_SEND_HOUR))}에 발송됩니다.`,
+            notification.artist &&
+              `라인업 추가 알림은 ${formatSendTime(nextSendTime(ARTIST_SEND_HOUR))}에 발송됩니다.`,
+          ]
+            .filter(Boolean)
+            .join(" "),
         },
       });
     } catch (err) {
@@ -913,6 +949,7 @@ const TicketForm: React.FC = () => {
       );
     } finally {
       setSubmitting(false);
+      setConfirmingChanges(false);
     }
   };
 
@@ -1682,6 +1719,15 @@ const TicketForm: React.FC = () => {
           </div>
         </form>
       </main>
+
+      {confirmingChanges && changes && (
+        <TicketChangeModal
+          changes={changes}
+          submitting={submitting}
+          onClose={() => setConfirmingChanges(false)}
+          onSave={saveTicket}
+        />
+      )}
     </div>
   );
 };

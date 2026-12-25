@@ -71,6 +71,7 @@ export interface CreateTicketRequest {
   ticketSaleUrls: TicketSaleUrl[];
   lineupImage: string | null;
   price: Price[];
+  isOnSale?: boolean;
 }
 
 export interface MusicalArtist {
@@ -91,6 +92,7 @@ export interface CreateMusicalRequest {
   ticketSaleUrls: TicketSaleUrl[];
   lineupImage: string | null;
   price: Price[];
+  isOnSale?: boolean;
 }
 
 export type FetchedTicket = (CreateTicketRequest | CreateMusicalRequest) & {
@@ -98,6 +100,18 @@ export type FetchedTicket = (CreateTicketRequest | CreateMusicalRequest) & {
   datesWithoutTime: string[];
   noticePlace: string | null;
 };
+
+export interface ChangeNotification {
+  sale: boolean;
+  artist: boolean;
+}
+
+export interface ReservedNotification {
+  ticketId: number;
+  artistId: number | null;
+  title: string;
+  contents: string[];
+}
 
 export interface PlaceTableDto {
   id: number;

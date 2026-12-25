@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, TextInput } from "flowbite-react";
+import { Badge, Button, ButtonGroup, TextInput } from "flowbite-react";
 import { HiOutlineSearch } from "react-icons/hi";
 import type { SaleStatus } from "../../src/api/types";
 import { SALE_STATUS_LABELS } from "../../src/api/types";
@@ -12,6 +12,8 @@ interface TicketToolbarProps {
   onSaleStatusChange: (status: SaleStatus) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  notificationCount: number;
+  onOpenNotifications: () => void;
   onAddTicket: () => void;
 }
 
@@ -20,6 +22,8 @@ export function TicketToolbar({
   onSaleStatusChange,
   searchQuery,
   onSearchChange,
+  notificationCount,
+  onOpenNotifications,
   onAddTicket,
 }: TicketToolbarProps) {
   return (
@@ -48,6 +52,15 @@ export function TicketToolbar({
         value={searchQuery}
         onChange={(e) => onSearchChange(e.target.value)}
       />
+
+      <Button color="light" onClick={onOpenNotifications} className="shrink-0">
+        예약된 알림
+        {notificationCount > 0 && (
+          <Badge color="gray" className="ml-2">
+            {notificationCount}
+          </Badge>
+        )}
+      </Button>
 
       <Button onClick={onAddTicket} className="shrink-0">
         티켓 추가

@@ -3,11 +3,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
 import { AdminSidebar } from "../components/layout/AdminSidebar";
+import { ReservedNotificationModal } from "../components/ticket/ReservedNotificationModal";
 import { TicketDeleteModal } from "../components/ticket/TicketDeleteModal";
 import { TicketTable } from "../components/ticket/TicketTable";
 import { TicketToolbar } from "../components/ticket/TicketToolbar";
+import { getReservedNotifications } from "../src/api/notificationApi";
 import { getTickets } from "../src/api/ticketApi";
-import type { Genre, SaleStatus, Ticket } from "../src/api/types";
+import type {
+  Genre,
+  ReservedNotification,
+  SaleStatus,
+  Ticket,
+} from "../src/api/types";
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -20,6 +27,13 @@ const Home: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deletingTicket, setDeletingTicket] = useState<Ticket | null>(null);
+  const [notifications, setNotifications] = useState<ReservedNotification[]>(
+    [],
+  );
+  const [notificationError, setNotificationError] = useState<string | null>(
+    null,
+  );
+  const [showNotifications, setShowNotifications] = useState(false);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -62,6 +76,24 @@ const Home: React.FC = () => {
     loadTickets();
   }, [loadTickets]);
 
+  const loadNotifications = useCallback(async () => {
+    try {
+      setNotifications(await getReservedNotifications());
+      setNotificationError(null);
+    } catch (err) {
+      setNotifications([]);
+      setNotificationError(
+        err instanceof Error
+          ? err.message
+          : "예약된 알림을 불러오는데 실패했습니다.",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
   const handleGenreChange = (newGenre: Genre) => {
     setTickets([]);
     setGenre(newGenre);
@@ -76,6 +108,7 @@ const Home: React.FC = () => {
     setMessage(`‘${deletingTicket?.title}’ 티켓을 삭제했습니다.`);
     setDeletingTicket(null);
     loadTickets();
+    loadNotifications();
   };
 
   return (
@@ -92,6 +125,11 @@ const Home: React.FC = () => {
               onSaleStatusChange={handleSaleStatusChange}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
+              notificationCount={notifications.length}
+              onOpenNotifications={() => {
+                setShowNotifications(true);
+                loadNotifications();
+              }}
               onAddTicket={() => navigate(`/ticket/new?genre=${genre}`)}
             />
 
@@ -116,6 +154,14 @@ const Home: React.FC = () => {
             />
           </div>
 
+          {showNotifications && (
+            <ReservedNotificationModal
+              notifications={notifications}
+              loadError={notificationError}
+              onReload={loadNotifications}
+              onClose={() => setShowNotifications(false)}
+            />
+          )}
           {deletingTicket && (
             <TicketDeleteModal
               ticket={deletingTicket}
