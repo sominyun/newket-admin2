@@ -1,11 +1,25 @@
 export type Genre = "CONCERT" | "FESTIVAL" | "MUSICAL";
-export type TicketProvider = "INTERPARK" | "YES24" | "MELON" | "TICKETLINK";
+export type TicketProvider =
+  | "INTERPARK"
+  | "YES24"
+  | "MELON"
+  | "TICKETLINK"
+  | "COUPANGPLAY"
+  | "NAVERRESERVATION";
 export type SaleStatus = "before-sale" | "on-sale" | "after-sale";
 
 export interface Artist {
   artistId: number;
   name: string;
+  imageUrl?: string | null;
   role?: string;
+  order?: number | null;
+}
+
+export interface UnmatchedArtist {
+  name: string;
+  role: string;
+  order?: number | null;
 }
 
 export interface TicketEventSchedule {
@@ -57,12 +71,15 @@ export interface CreateTicketRequest {
   ticketSaleUrls: TicketSaleUrl[];
   lineupImage: string | null;
   price: Price[];
+  isOnSale?: boolean;
 }
 
 export interface MusicalArtist {
   artistId: number;
   name: string;
+  imageUrl?: string | null;
   role: string;
+  order?: number | null;
 }
 
 export interface CreateMusicalRequest {
@@ -75,12 +92,43 @@ export interface CreateMusicalRequest {
   ticketSaleUrls: TicketSaleUrl[];
   lineupImage: string | null;
   price: Price[];
+  isOnSale?: boolean;
+}
+
+export type FetchedTicket = (CreateTicketRequest | CreateMusicalRequest) & {
+  unmatchedArtists: UnmatchedArtist[];
+  datesWithoutTime: string[];
+  noticePlace: string | null;
+};
+
+export interface ChangeNotification {
+  sale: boolean;
+  artist: boolean;
+}
+
+export interface ReservedNotification {
+  ticketId: number;
+  artistId: number | null;
+  title: string;
+  contents: string[];
 }
 
 export interface PlaceTableDto {
   id: number;
   placeName: string;
   url: string;
+}
+
+export interface PlaceCrawlDto {
+  name: string;
+  category: string;
+  address: string;
+  url: string;
+}
+
+export interface PlaceSuggestion {
+  candidates: PlaceTableDto[];
+  crawled: PlaceCrawlDto[];
 }
 
 export interface GroupTableDto {
@@ -100,7 +148,45 @@ export interface ArtistTableDto {
 export interface ArtistCrawlDto {
   name: string;
   subName: string;
+  nickname: string;
   imageUrl: string;
+}
+
+export interface CrawledGroupArtist {
+  crawled: ArtistTableDto;
+  matched: ArtistTableDto | null;
+  candidates: ArtistTableDto[];
+}
+
+export interface CrawledGroup {
+  artist: CrawledGroupArtist;
+  members: CrawledGroupArtist[];
+}
+
+export interface ArtistCrawlResult {
+  profiles: ArtistCrawlDto[];
+  group: CrawledGroup | null;
+}
+
+export interface CreateGroupRequest {
+  group: ArtistTableDto;
+  members: ArtistTableDto[];
+}
+
+export interface CreateGroupResponse {
+  artists: ArtistTableDto[];
+  connectedCount: number;
+}
+
+export interface ArtistSuggestionRequest {
+  genre: Genre;
+  name: string;
+  query?: string;
+}
+
+export interface ArtistSuggestion {
+  candidates: ArtistTableDto[];
+  crawled: ArtistCrawlDto[];
 }
 
 export type EditableArtistRow = Omit<ArtistTableDto, "artistId"> & {
@@ -141,6 +227,8 @@ export const PROVIDER_LABELS: Record<TicketProvider, string> = {
   YES24: "yes24티켓",
   MELON: "멜론티켓",
   TICKETLINK: "티켓링크",
+  COUPANGPLAY: "쿠팡플레이",
+  NAVERRESERVATION: "네이버 예약",
 };
 
 export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {

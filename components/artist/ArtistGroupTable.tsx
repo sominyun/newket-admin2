@@ -93,7 +93,7 @@ export function ArtistGroupTable() {
 
   return (
     <EditableGridTable
-      addButtonLabel="+ 관계 추가"
+      addButtonLabel="관계 추가"
       rowData={groups}
       onRowDataChange={setGroups}
       columns={columns}

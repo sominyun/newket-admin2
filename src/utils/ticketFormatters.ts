@@ -10,5 +10,5 @@ export function formatSaleSchedules(
 }
 
 export function formatPrices(prices: Price[]): string[] {
-  return prices.map((p) => `${p.type}:${p.price}`);
+  return prices.map((p) => `${p.type}: ${p.price}`);
 }
