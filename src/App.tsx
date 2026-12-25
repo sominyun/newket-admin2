@@ -14,7 +14,7 @@ const Guide = lazy(() => import("../pages/Guide"));
 function Loading() {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/60">
-      <Spinner color="info" size="xl" />
+      <Spinner size="xl" />
       <div className="mt-4 text-lg font-medium">로딩 중입니다...</div>
     </div>
   );

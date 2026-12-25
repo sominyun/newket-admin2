@@ -161,7 +161,7 @@ export function ArtistListTable() {
 
   return (
     <EditableGridTable
-      addButtonLabel="+ 아티스트 추가"
+      addButtonLabel="아티스트 추가"
       rowData={artists}
       onRowDataChange={setArtists}
       columns={columns}
@@ -193,7 +193,7 @@ export function ArtistListTable() {
             onChange={(e) => setCrawlQuery(e.currentTarget.value)}
             disabled={crawling}
           />
-          <Button type="submit" color="alternative" disabled={crawling}>
+          <Button type="submit" color="light" disabled={crawling}>
             {crawling ? "크롤링 중..." : "크롤링으로 가져오기"}
           </Button>
         </form>

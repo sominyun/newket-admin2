@@ -85,7 +85,13 @@ export function EventTimeFiller({
             </div>
             {error && <p className="text-red-600">{error}</p>}
             <div className="flex gap-2">
-              <Button type="button" size="xs" color="blue" onClick={handleFill}>
+              <Button
+                type="button"
+                size="xs"
+                outline
+                className="bg-white"
+                onClick={handleFill}
+              >
                 요일별 시간 채우기
               </Button>
               <Button

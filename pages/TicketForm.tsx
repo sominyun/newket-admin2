@@ -2,19 +2,22 @@ import {
   Alert,
   Button,
   Label,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
   Select,
   Spinner,
   Textarea,
   TextInput,
 } from "flowbite-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { HiMinus, HiPlus } from "react-icons/hi";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArtistThumbnail } from "../components/common/ArtistThumbnail";
+import { HelpTip } from "../components/common/HelpTip";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
 import {
   ArtistSuggestionList,
@@ -25,7 +28,8 @@ import { PlaceSuggestionCard } from "../components/ticket/PlaceSuggestionCard";
 import {
   createMusicalTicket,
   createTicket,
-  fetchTicketFromUrl, getMusicalTicket,
+  fetchTicketFromUrl,
+  getMusicalTicket,
   getTicket,
   searchArtists,
   searchPlaces,
@@ -51,7 +55,7 @@ import {
 
 const ADDITIONAL_INFO_SECTIONS = [
   "아티스트",
-  "공연일시",
+  "공연 일시",
   "예매 일정",
   "티켓 가격",
   "장소",
@@ -61,7 +65,7 @@ const additionalInfoPlaceholder = (isMusical: boolean) =>
   `예시)
 [아티스트]
 ${isMusical ? "홍길동 - 로미오" : "홍길동, 김철수"}
-[공연일시]
+[공연 일시]
 ${isMusical ? "화·목 19:30 / 토·일 14:00, 18:30" : "1월 9일 18시, 1월 10일 17시"}
 [예매 일정]
 선예매 12/27 14시, 일반예매 12/28 14시
@@ -215,7 +219,14 @@ function buildMusicalSubmitPayload(
 
 function RemoveRowButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button type="button" size="xs" color="failure" onClick={onClick}>
+    <Button
+      type="button"
+      size="xs"
+      color="light"
+      aria-label="삭제"
+      className="w-8 px-0"
+      onClick={onClick}
+    >
       <HiMinus className="h-4 w-4" />
     </Button>
   );
@@ -223,16 +234,20 @@ function RemoveRowButton({ onClick }: { onClick: () => void }) {
 
 function ArrayFieldHeader({
   label,
+  help,
   onAdd,
 }: {
   label: string;
+  help?: ReactNode;
   onAdd: () => void;
 }) {
   return (
     <div className="flex items-center justify-between">
-      <h3 className="text-lg font-semibold text-gray-900">{label}</h3>
+      <div className="flex items-center gap-1">
+        <h2 className="text-lg font-semibold text-gray-900">{label}</h2>
+        {help}
+      </div>
       <Button size="xs" color="light" onClick={onAdd}>
-        <HiPlus className="mr-1 h-4 w-4" />
         추가
       </Button>
     </div>
@@ -311,7 +326,13 @@ function PlaceSearchField({
 
   return (
     <div ref={containerRef} className="relative space-y-1">
-      <Label htmlFor="place-search">공연 장소</Label>
+      <div className="flex items-center gap-1">
+        <Label htmlFor="place-search">공연 장소</Label>
+        <HelpTip
+          guide="place-new"
+          text="등록된 장소만 저장할 수 있습니다. 목록에서 고르거나 새 장소로 추가하세요."
+        />
+      </div>
       <TextInput
         id="place-search"
         value={query}
@@ -332,7 +353,7 @@ function PlaceSearchField({
       {searchError && <p className="text-sm text-red-600">{searchError}</p>}
 
       {showResults && debouncedQuery.trim() && (
-        <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow">
+        <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg bg-white shadow-lg">
           {results.map((place) => (
             <li key={place.id}>
               <button
@@ -352,13 +373,13 @@ function PlaceSearchField({
           <li>
             <button
               type="button"
-              className="w-full px-3 py-2 text-left text-sm text-blue-600 hover:bg-gray-100"
+              className="text-primary-600 w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
               onClick={() => {
                 onCreate(debouncedQuery.trim());
                 setShowResults(false);
               }}
             >
-              + "{debouncedQuery.trim()}" 새 장소로 추가
+              ‘{debouncedQuery.trim()}’ 새 장소로 추가
             </button>
           </li>
         </ul>
@@ -441,6 +462,7 @@ function ArtistSearchField({
               setShowResults(true);
             }
           }}
+          aria-label="아티스트 검색"
           placeholder="아티스트명을 입력하세요"
           autoComplete="off"
         />
@@ -450,7 +472,7 @@ function ArtistSearchField({
         )}
 
         {showResults && debouncedQuery.trim() && (
-          <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow">
+          <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg bg-white shadow-lg">
             {results.map((artist) => {
               const alreadyAdded = artists.some(
                 (item) => item.artistId === artist.artistId,
@@ -497,7 +519,7 @@ function ArtistSearchField({
             <li>
               <button
                 type="button"
-                className="w-full px-3 py-2 text-left text-sm text-blue-600 hover:bg-gray-100"
+                className="text-primary-600 w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
                 onClick={() => {
                   onCreate(debouncedQuery.trim());
                   setResults([]);
@@ -505,7 +527,7 @@ function ArtistSearchField({
                   setShowResults(false);
                 }}
               >
-                + "{debouncedQuery.trim()}" 새 아티스트로 추가
+                ‘{debouncedQuery.trim()}’ 새 아티스트로 추가
               </button>
             </li>
           </ul>
@@ -517,11 +539,11 @@ function ArtistSearchField({
           <div
             className={`grid gap-2 text-xs text-gray-500 ${
               isMusical
-                ? "grid-cols-[minmax(80px,1fr)_minmax(120px,2fr)_minmax(100px,1.5fr)_32px]"
+                ? "grid-cols-[minmax(48px,1fr)_minmax(100px,2fr)_minmax(64px,1.5fr)_32px]"
                 : "grid-cols-[minmax(80px,1fr)_minmax(120px,2fr)_32px]"
             }`}
           >
-            <span>Artist ID</span>
+            <span>ID</span>
             <span>이름</span>
             {isMusical && <span>역할</span>}
             <span />
@@ -532,7 +554,7 @@ function ArtistSearchField({
               key={artist.artistId}
               className={`grid items-center gap-2 ${
                 isMusical
-                  ? "grid-cols-[minmax(80px,1fr)_minmax(120px,2fr)_minmax(100px,1.5fr)_32px]"
+                  ? "grid-cols-[minmax(48px,1fr)_minmax(100px,2fr)_minmax(64px,1.5fr)_32px]"
                   : "grid-cols-[minmax(80px,1fr)_minmax(120px,2fr)_32px]"
               }`}
             >
@@ -579,7 +601,6 @@ const TicketForm: React.FC = () => {
   const [loading, setLoading] = useState(isEdit);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [crawlUrl, setCrawlUrl] = useState("");
   const [additionalInfo, setAdditionalInfo] = useState("");
   const [crawling, setCrawling] = useState(false);
@@ -829,17 +850,20 @@ const TicketForm: React.FC = () => {
         } else {
           await updateTicket(Number(ticketId), buildSubmitPayload(form));
         }
-        setSuccessMessage("티켓이 수정되었습니다.");
       } else {
         if (isMusical) {
           await createMusicalTicket(buildMusicalSubmitPayload(form));
         } else {
           await createTicket(buildSubmitPayload(form));
         }
-        setSuccessMessage("티켓이 생성되었습니다.");
       }
+      navigate("/", {
+        state: {
+          message: isEdit ? "티켓을 수정했습니다." : "티켓을 추가했습니다.",
+        },
+      });
     } catch (err) {
-      setError(
+      showError(
         err instanceof Error ? err.message : "티켓 저장에 실패했습니다.",
       );
     } finally {
@@ -936,7 +960,7 @@ const TicketForm: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Spinner color="info" size="xl" />
+        <Spinner size="xl" />
       </div>
     );
   }
@@ -945,7 +969,7 @@ const TicketForm: React.FC = () => {
     <div className="min-h-screen bg-gray-50">
       <AdminNavbar />
 
-      <main className="mx-auto max-w-6xl p-8">
+      <main className="mx-auto max-w-6xl p-4 md:p-8">
         {error && (
           <Alert
             color="failure"
@@ -959,10 +983,16 @@ const TicketForm: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           {!isEdit && autoFillOpen && (
             <section className="mx-auto max-w-3xl space-y-4 rounded-lg bg-white p-6 shadow">
-              <h2 className="text-lg font-semibold">자동 완성</h2>
+              <h2 className="text-lg font-semibold text-gray-900">자동 완성</h2>
               {genreField}
               <div>
-                <Label htmlFor="crawlUrl">예매처 링크</Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="crawlUrl">예매처 링크</Label>
+                  <HelpTip
+                    guide="ticket-link"
+                    text="NOL티켓, yes24, 멜론티켓, 티켓링크 주소를 넣을 수 있습니다. 예매처마다 넣어야 하는 페이지가 다릅니다."
+                  />
+                </div>
                 <TextInput
                   id="crawlUrl"
                   value={crawlUrl}
@@ -978,7 +1008,13 @@ const TicketForm: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="additionalInfo">추가 정보 (선택)</Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="additionalInfo">추가 정보 (선택)</Label>
+                  <HelpTip
+                    guide="ticket-info"
+                    text="여기에 적은 내용은 링크에서 읽은 내용보다 우선합니다. 라인업이나 선예매 일정을 그대로 붙여넣으세요."
+                  />
+                </div>
                 <p className="text-sm text-gray-500">
                   링크에 없거나 다른 내용을 그대로 붙여넣으세요. 항목 버튼으로
                   나눠 적어도 됩니다.
@@ -1010,7 +1046,6 @@ const TicketForm: React.FC = () => {
               <div className="flex gap-3">
                 <Button
                   type="button"
-                  color="blue"
                   onClick={handleCrawl}
                   disabled={crawling || !crawlUrl.trim()}
                 >
@@ -1080,7 +1115,9 @@ const TicketForm: React.FC = () => {
                 id="basic-section"
                 className="space-y-4 rounded-lg bg-white p-6 shadow"
               >
-                <h2 className="text-lg font-semibold">기본 정보</h2>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  기본 정보
+                </h2>
                 {isEdit && genreField}
 
                 <div>
@@ -1139,9 +1176,18 @@ const TicketForm: React.FC = () => {
                 )}
               </section>
 
-              <section className="rounded-lg bg-white p-6 shadow">
+              <section
+                id="sale-section"
+                className="space-y-4 overflow-x-auto rounded-lg bg-white p-6 shadow"
+              >
                 <ArrayFieldHeader
                   label="예매 정보"
+                  help={
+                    <HelpTip
+                      guide="ticket-sale"
+                      text="이 날짜와 시간에 맞춰 앱 알림이 나갑니다. 유형은 일반예매 또는 선예매로 적고, 나중에 더 열리는 예매는 추가예매, 추가선예매, 2차 티켓오픈처럼 적어주세요."
+                    />
+                  }
                   onAdd={() =>
                       setForm((prev) => {
                         const first = prev.ticketSaleUrls[0];
@@ -1166,7 +1212,10 @@ const TicketForm: React.FC = () => {
                 />
 
                 {form.ticketSaleUrls.map((saleUrl, urlIndex) => (
-                  <div key={urlIndex} className="space-y-3 rounded p-4">
+                  <div
+                    key={urlIndex}
+                    className={`space-y-4 ${urlIndex > 0 ? "border-t border-gray-200 pt-4" : ""}`}
+                  >
                     <div className="flex flex-wrap gap-3">
                       <div className="min-w-[140px] flex-1">
                         <Label>예매처</Label>
@@ -1210,27 +1259,25 @@ const TicketForm: React.FC = () => {
                         />
                       </div>
                       {form.ticketSaleUrls.length > 1 && (
-                        <Button
-                          size="xs"
-                          color="failure"
-                          onClick={() =>
-                            setForm((prev) => ({
-                              ...prev,
-                              ticketSaleUrls: prev.ticketSaleUrls.filter(
-                                (_, i) => i !== urlIndex,
-                              ),
-                            }))
-                          }
-                        >
-                          <HiMinus className="h-4 w-4" />
-                        </Button>
+                        <div className="self-end pb-1">
+                          <RemoveRowButton
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                ticketSaleUrls: prev.ticketSaleUrls.filter(
+                                  (_, i) => i !== urlIndex,
+                                ),
+                              }))
+                            }
+                          />
+                        </div>
                       )}
                     </div>
 
-                    <div className="space-y-1 pl-2">
+                    <div className="space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-gray-700">
-                          판매 일정
+                          예매 일정
                         </span>
                         <Button
                           size="xs"
@@ -1253,7 +1300,6 @@ const TicketForm: React.FC = () => {
                             }))
                           }
                         >
-                          <HiPlus className="mr-1 h-3 w-3" />
                           일정 추가
                         </Button>
                       </div>
@@ -1348,6 +1394,12 @@ const TicketForm: React.FC = () => {
               >
                 <ArrayFieldHeader
                   label={`공연 일시 (${form.ticketEventSchedule.length}회)`}
+                  help={
+                    <HelpTip
+                      guide="ticket-date"
+                      text="공지에 시간이 없으면 빈칸으로 둡니다. 모두 채워야 저장할 수 있습니다."
+                    />
+                  }
                   onAdd={() =>
                     setForm((prev) => ({
                       ...prev,
@@ -1367,15 +1419,15 @@ const TicketForm: React.FC = () => {
                 />
 
                 <div className="max-h-96 space-y-1 overflow-y-auto p-1">
-                  <div className="grid grid-cols-[minmax(160px,1fr)_minmax(120px,1fr)_32px] gap-3 text-gray-500">
-                    <Label>날짜</Label>
-                    <Label>시간</Label>
+                  <div className="grid grid-cols-[minmax(120px,1fr)_minmax(100px,1fr)_32px] gap-2 text-xs text-gray-500">
+                    <span>날짜</span>
+                    <span>시간</span>
                   </div>
 
                   {form.ticketEventSchedule.map((schedule, index) => (
                     <div
                       key={index}
-                      className="grid grid-cols-[minmax(160px,1fr)_minmax(120px,1fr)_32px] items-center gap-2"
+                      className="grid grid-cols-[minmax(120px,1fr)_minmax(100px,1fr)_32px] items-center gap-2"
                     >
                       <TextInput
                         type="date"
@@ -1387,7 +1439,9 @@ const TicketForm: React.FC = () => {
                       />
                       <TextInput
                         type="time"
-                        color={schedule.day && !schedule.time ? "warning" : "gray"}
+                        color={
+                          schedule.day && !schedule.time ? "warning" : "gray"
+                        }
                         value={schedule.time}
                         onChange={(e) =>
                           updateEventSchedule(index, "time", e.target.value)
@@ -1426,15 +1480,15 @@ const TicketForm: React.FC = () => {
                 />
 
                 <div className="space-y-1">
-                  <div className="grid grid-cols-[minmax(140px,1fr)_minmax(140px,1fr)_32px] gap-2 text-xs text-gray-500">
-                    <Label>좌석 유형</Label>
-                    <Label>가격</Label>
+                  <div className="grid grid-cols-[minmax(100px,1fr)_minmax(100px,1fr)_32px] gap-2 text-xs text-gray-500">
+                    <span>좌석 유형</span>
+                    <span>가격</span>
                   </div>
 
                   {form.price.map((priceItem, index) => (
                     <div
                       key={index}
-                      className="grid grid-cols-[minmax(140px,1fr)_minmax(140px,1fr)_32px] items-center gap-2"
+                      className="grid grid-cols-[minmax(100px,1fr)_minmax(100px,1fr)_32px] items-center gap-2"
                     >
                       <TextInput
                         value={priceItem.type}
@@ -1473,9 +1527,15 @@ const TicketForm: React.FC = () => {
                 id="artist-section"
                 className="space-y-4 rounded-lg bg-white p-6 shadow"
               >
-                <h3 className="text-lg font-semibold text-gray-900">
-                  아티스트
-                </h3>
+                <div className="flex items-center gap-1">
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    아티스트
+                  </h2>
+                  <HelpTip
+                    guide="artist-search"
+                    text="검색 목록에는 3명까지만 나옵니다. 찾는 사람이 없으면 이름을 더 정확히 적거나 새 아티스트로 추가하세요."
+                  />
+                </div>
 
                 <ArtistSearchField
                   artists={form.artists}
@@ -1501,7 +1561,13 @@ const TicketForm: React.FC = () => {
 
               <div className="flex gap-3">
                 <Button type="submit" disabled={submitting}>
-                  {submitting ? "저장 중..." : isEdit ? "수정" : "생성"}
+                  {submitting
+                    ? isEdit
+                      ? "수정하는 중..."
+                      : "추가하는 중..."
+                    : isEdit
+                      ? "티켓 수정"
+                      : "티켓 추가"}
                 </Button>
                 <Button
                   type="button"
@@ -1515,34 +1581,6 @@ const TicketForm: React.FC = () => {
           </div>
         </form>
       </main>
-
-      <Modal
-        show={Boolean(successMessage)}
-        size="md"
-        onClose={() => {
-          setSuccessMessage(null);
-          navigate("/");
-        }}
-      >
-        <ModalHeader>{successMessage}</ModalHeader>
-        <ModalBody>
-          <p className="text-gray-700">
-            {isEdit
-              ? "티켓 정보가 성공적으로 수정되었습니다."
-              : "티켓이 성공적으로 생성되었습니다."}
-          </p>
-        </ModalBody>
-        <ModalFooter>
-          <Button
-            onClick={() => {
-              setSuccessMessage(null);
-              navigate("/");
-            }}
-          >
-            확인
-          </Button>
-        </ModalFooter>
-      </Modal>
     </div>
   );
 };

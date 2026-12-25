@@ -19,7 +19,7 @@ export function ArtistProfilePicker({
           aria-pressed={index === selectedIndex}
           className={`flex w-24 flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs ${
             index === selectedIndex
-              ? "border-blue-600 bg-blue-50"
+              ? "border-primary-600 bg-primary-50"
               : "border-transparent hover:bg-gray-100"
           }`}
           onClick={() => onSelect(index)}

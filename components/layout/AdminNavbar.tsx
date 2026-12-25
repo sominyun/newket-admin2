@@ -31,12 +31,12 @@ export function AdminNavbar() {
             <span className="hidden text-sm text-gray-700 sm:inline">
               {adminName}
             </span>
-            <Button color="alternative" size="sm" onClick={handleLogout}>
+            <Button color="light" size="xs" onClick={handleLogout}>
               로그아웃
             </Button>
           </>
         ) : (
-          <Button size="sm" onClick={() => navigate("/login")}>
+          <Button color="light" size="xs" onClick={() => navigate("/login")}>
             로그인
           </Button>
         )}

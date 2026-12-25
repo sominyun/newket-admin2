@@ -89,7 +89,7 @@ export function PlaceListTable() {
 
   return (
     <EditableGridTable
-      addButtonLabel="+ 장소 추가"
+      addButtonLabel="장소 추가"
       rowData={places}
       onRowDataChange={setPlaces}
       columns={columns}

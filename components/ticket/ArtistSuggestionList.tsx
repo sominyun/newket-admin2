@@ -1,14 +1,8 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Label,
-  Spinner,
-  TextInput,
-} from "flowbite-react";
+import { Alert, Button, Label, Spinner, TextInput } from "flowbite-react";
 import { useEffect, useState } from "react";
 import { ArtistProfilePicker } from "../common/ArtistProfilePicker";
 import { ArtistThumbnail } from "../common/ArtistThumbnail";
+import { HelpTip } from "../common/HelpTip";
 import { createArtist, suggestArtist } from "../../src/api/artistApi";
 import type {
   ArtistSuggestion,
@@ -22,16 +16,6 @@ export interface PendingArtist extends UnmatchedArtist {
   query?: string;
   suggestion?: ArtistSuggestion;
   error?: string;
-}
-
-function SuggestionBadge({ suggestion }: { suggestion: ArtistSuggestion }) {
-  if (suggestion.candidates.length > 0) {
-    return <Badge color="info">등록된 이름 있음</Badge>;
-  }
-  if (suggestion.crawled.length === 0) {
-    return <Badge color="failure">프로필 없음</Badge>;
-  }
-  return null;
 }
 
 function ArtistSuggestionForm({
@@ -90,29 +74,19 @@ function ArtistSuggestionForm({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {!registered && (
-          <ArtistThumbnail src={imageUrl} alt={name} className="h-14 w-14" />
-        )}
-        <div className="min-w-[120px] flex-1 space-y-1 text-sm text-gray-900">
-          <p>
-            <strong>{artist.name}</strong>
-            {!registered && ` ${subName} ${nickname}`}
-            {artist.role && ` · ${artist.role}`}
-          </p>
-          <div className="flex">
-            <SuggestionBadge suggestion={suggestion} />
-          </div>
-        </div>
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <p className="flex-1 text-sm text-gray-900">
+          <strong>{artist.name}</strong> {artist.role}
+        </p>
         <Button type="button" size="xs" color="light" onClick={onRemove}>
           제외
         </Button>
       </div>
 
       {registered && (
-        <div className="space-y-2 rounded-lg bg-blue-50 p-3">
-          <p className="text-sm font-medium text-blue-900">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-gray-900">
             이미 등록된 아티스트인지 확인해주세요.
           </p>
           {candidates.map((candidate) => (
@@ -129,7 +103,7 @@ function ArtistSuggestionForm({
               <Button
                 type="button"
                 size="xs"
-                color="blue"
+                outline
                 onClick={() => onResolve(candidate)}
               >
                 이 아티스트로 연결
@@ -146,83 +120,14 @@ function ArtistSuggestionForm({
           color="light"
           onClick={() => setAdding(true)}
         >
-          목록에 없음 · 새로 추가하기
+          새 아티스트 정보 입력
         </Button>
       )}
 
       {adding && (
-        <>
-          {registered && (
-            <div className="flex items-center gap-3 border-t border-gray-200 pt-3">
-              <ArtistThumbnail
-                src={imageUrl}
-                alt={name}
-                className="h-14 w-14"
-              />
-              <p className="text-sm text-gray-900">
-                <strong>{name}</strong> {subName} {nickname}
-              </p>
-            </div>
-          )}
-
-          {crawled.length > 1 && (
-            <div className="space-y-1">
-              <p className="text-xs text-gray-500">
-                같은 이름 {crawled.length}명 중 출연자를 선택하세요.
-              </p>
-              <ArtistProfilePicker
-                profiles={crawled}
-                selectedIndex={pickedIndex}
-                onSelect={pickProfile}
-              />
-            </div>
-          )}
-
-          {crawled.length === 0 && (
-            <Alert color="warning">
-              검색된 프로필이 없습니다. 검색어를 바꾸거나 직접 입력해주세요.
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label htmlFor={`${artist.key}-name`}>아티스트명</Label>
-              <TextInput
-                id={`${artist.key}-name`}
-                sizing="sm"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor={`${artist.key}-subName`}>서브네임</Label>
-              <TextInput
-                id={`${artist.key}-subName`}
-                sizing="sm"
-                value={subName}
-                onChange={(e) => setSubName(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor={`${artist.key}-nickname`}>닉네임</Label>
-              <TextInput
-                id={`${artist.key}-nickname`}
-                sizing="sm"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor={`${artist.key}-imageUrl`}>이미지 URL</Label>
-              <TextInput
-                id={`${artist.key}-imageUrl`}
-                sizing="sm"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-              />
-            </div>
-          </div>
-
+        <div
+          className={`space-y-4 ${registered ? "border-t border-gray-200 pt-4" : ""}`}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <TextInput
               className="min-w-[160px] flex-1"
@@ -247,24 +152,86 @@ function ArtistSuggestionForm({
               다시 검색
             </Button>
             <a
-              className="text-sm text-blue-600 hover:underline"
+              className="text-primary-600 text-sm hover:underline"
               href={`https://search.naver.com/search.naver?query=${encodeURIComponent(query)}`}
               target="_blank"
               rel="noreferrer"
             >
               네이버에서 확인
             </a>
-            <Button
-              type="button"
-              size="xs"
-              color="blue"
-              disabled={saving || !name.trim()}
-              onClick={handleCreate}
-            >
-              {saving ? "추가 중..." : "새 아티스트로 추가"}
-            </Button>
           </div>
-        </>
+
+          {crawled.length > 1 && (
+            <div className="space-y-1">
+              <p className="text-xs text-gray-500">
+                같은 이름 {crawled.length}명 중 출연자를 선택하세요.
+              </p>
+              <ArtistProfilePicker
+                profiles={crawled}
+                selectedIndex={pickedIndex}
+                onSelect={pickProfile}
+              />
+            </div>
+          )}
+
+          {crawled.length === 0 && (
+            <Alert color="warning">
+              검색된 프로필이 없습니다. 검색어를 바꾸거나 직접 입력해주세요.
+            </Alert>
+          )}
+
+          <div className="flex items-start gap-3">
+            <ArtistThumbnail src={imageUrl} alt={name} className="h-14 w-14" />
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+              <div>
+                <Label htmlFor={`${artist.key}-name`}>아티스트명</Label>
+                <TextInput
+                  id={`${artist.key}-name`}
+                  sizing="sm"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor={`${artist.key}-subName`}>서브네임</Label>
+                <TextInput
+                  id={`${artist.key}-subName`}
+                  sizing="sm"
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor={`${artist.key}-nickname`}>닉네임</Label>
+                <TextInput
+                  id={`${artist.key}-nickname`}
+                  sizing="sm"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor={`${artist.key}-imageUrl`}>이미지 URL</Label>
+                <TextInput
+                  id={`${artist.key}-imageUrl`}
+                  sizing="sm"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            size="xs"
+            outline
+            disabled={saving || !name.trim()}
+            onClick={handleCreate}
+          >
+            {saving ? "추가 중..." : "새 아티스트로 추가"}
+          </Button>
+        </div>
       )}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -325,11 +292,17 @@ export function ArtistSuggestionList({
   if (artists.length === 0) return null;
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-gray-900">
-          확인이 필요한 아티스트 {artists.length}명
-        </p>
+    <div className="divide-y divide-gray-200 border-t border-gray-200 pt-4">
+      <div className="flex items-center justify-between pb-4">
+        <div className="flex items-center gap-1">
+          <p className="text-sm font-semibold text-gray-900">
+            확인이 필요한 아티스트 {artists.length}명
+          </p>
+          <HelpTip
+            guide="artist-check"
+            text="DB에 없거나 이름이 같은 사람이 여럿이라 자동으로 넣지 않았습니다. 등록된 아티스트가 보이면 연결하고, 없으면 새로 추가하세요. 남은 사람이 없어야 저장됩니다."
+          />
+        </div>
         <Button
           type="button"
           size="xs"
@@ -341,10 +314,7 @@ export function ArtistSuggestionList({
       </div>
 
       {artists.map((artist) => (
-        <div
-          key={artist.key}
-          className="rounded-lg border border-gray-200 px-4 py-3"
-        >
+        <div key={artist.key} className="py-4 last:pb-0">
           {artist.suggestion ? (
             <ArtistSuggestionForm
               artist={artist}
@@ -364,8 +334,7 @@ export function ArtistSuggestionList({
           ) : (
             <div className="flex items-center gap-2 text-sm">
               <p className="flex-1 text-gray-900">
-                <strong>{artist.name}</strong>
-                {artist.role && ` · ${artist.role}`}
+                <strong>{artist.name}</strong> {artist.role}
               </p>
               {artist.error ? (
                 <>
