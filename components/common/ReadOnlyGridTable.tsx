@@ -6,8 +6,8 @@ import {
   AllCommunityModule,
   type ColDef,
   type ICellRendererParams,
-  themeAlpine,
 } from "ag-grid-community";
+import { gridLocale, gridTheme } from "./gridTheme";
 
 type RowId = string | number;
 
@@ -18,8 +18,7 @@ type ReadOnlyGridTableProps<T extends object> = {
 
   getRowId: (row: T) => RowId;
   onRowClick?: (row: T) => void;
-  onDelete?: (row: T) => Promise<void> | void;
-  deletingId?: RowId | null;
+  onDelete?: (row: T) => void;
 
   loading?: boolean;
   error?: string | null;
@@ -33,7 +32,6 @@ export function ReadOnlyGridTable<T extends object>({
   getRowId,
   onRowClick,
   onDelete,
-  deletingId = null,
   loading = false,
   error = null,
   onDismissError,
@@ -43,7 +41,7 @@ export function ReadOnlyGridTable<T extends object>({
       ? [
           {
             colId: "delete",
-            headerName: "삭제",
+            headerName: "",
             editable: false,
             sortable: false,
             resizable: false,
@@ -58,21 +56,17 @@ export function ReadOnlyGridTable<T extends object>({
             cellRenderer: (params: ICellRendererParams<T>) => {
               if (!params.data) return null;
 
-              const rowId = getRowId(params.data);
-              const isDeleting = deletingId === rowId;
-
               return (
                 <Button
                   size="xs"
-                  color="red"
-                  disabled={isDeleting}
+                  color="light"
                   onClick={(event) => {
                     // 삭제 버튼 클릭 시 수정 페이지로 이동하지 않게 함
                     event.stopPropagation();
-                    void onDelete(params.data!);
+                    onDelete(params.data!);
                   }}
                 >
-                  {isDeleting ? "삭제 중..." : "삭제"}
+                  삭제
                 </Button>
               );
             },
@@ -81,7 +75,7 @@ export function ReadOnlyGridTable<T extends object>({
       : [];
 
     return [...columns, ...deleteColumn];
-  }, [columns, onDelete, getRowId, deletingId]);
+  }, [columns, onDelete]);
 
   if (loading) {
     return (
@@ -99,13 +93,11 @@ export function ReadOnlyGridTable<T extends object>({
         </Alert>
       )}
 
-      <div
-        className="overflow-hidden rounded-xl bg-white shadow"
-        style={{ height: "calc(100vh - 300px)", width: "100%" }}
-      >
+      <div style={{ height: "calc(100vh - 300px)", width: "100%" }}>
         <AgGridReact<T>
           modules={[AllCommunityModule]}
-          theme={themeAlpine}
+          theme={gridTheme}
+          localeText={gridLocale}
           rowData={rowData}
           columnDefs={columnDefs}
           defaultColDef={{

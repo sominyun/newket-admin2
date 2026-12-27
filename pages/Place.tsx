@@ -6,7 +6,7 @@ const Place: React.FC = () => {
   return (
     <div className="min-h-screen">
       <AdminNavbar />
-      <main className="flex-1 p-8">
+      <main className="flex-1 p-4 md:p-8">
         <PlaceListTable />
       </main>
     </div>

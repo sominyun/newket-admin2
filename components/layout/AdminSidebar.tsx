@@ -19,7 +19,7 @@ export function AdminSidebar({
   onGenreChange,
 }: AdminSidebarProps) {
   return (
-    <Sidebar className="h-[calc(100vh-65px)]">
+    <Sidebar className="w-full md:h-[calc(100vh-65px)] md:w-64">
       <SidebarItems>
         <SidebarItemGroup>
           {GENRES.map((genre) => (

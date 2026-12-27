@@ -13,9 +13,10 @@ import {
   AllCommunityModule,
   ColDef,
   ICellRendererParams,
-  themeAlpine,
 } from "ag-grid-community";
 import { HiOutlineSearch } from "react-icons/hi";
+import { gridLocale, gridTheme } from "./gridTheme";
+import { HelpTip } from "./HelpTip";
 
 export function createPlaceholderRenderer(placeholder: string) {
   return (params: ICellRendererParams) => {
@@ -60,7 +61,7 @@ export function EditableGridTable<T>({
       ...columns,
       {
         colId: "delete",
-        headerName: "삭제",
+        headerName: "",
         editable: false,
         maxWidth: 80,
         flex: 0,
@@ -74,7 +75,7 @@ export function EditableGridTable<T>({
           <div className="flex h-full w-full items-center justify-center">
             <Button
               size="xs"
-              color="red"
+              color="light"
               onClick={() => {
                 if (params.data) {
                   gridRef.current?.api.stopEditing();
@@ -129,10 +130,11 @@ export function EditableGridTable<T>({
       )}
 
       <div className="space-y-3">
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <TextInput
             className="min-w-[200px] flex-1"
             icon={HiOutlineSearch}
+            aria-label="검색"
             placeholder="검색어를 입력하세요"
             value={searchText}
             onChange={(e) => setSearchText(e.currentTarget.value)}
@@ -140,15 +142,18 @@ export function EditableGridTable<T>({
           <Button color="light" onClick={addRow}>
             {addButtonLabel}
           </Button>
-          <Button color="blue" onClick={saveRows} disabled={saving}>
+          <Button onClick={saveRows} disabled={saving}>
             {saving ? "저장 중..." : "저장"}
           </Button>
+          <HelpTip
+            guide="db-save"
+            text="저장을 눌러야 수정, 추가, 삭제가 모두 반영됩니다. 오래 열어 둔 화면이면 새로고침한 뒤 고치세요."
+          />
         </div>
         {toolbarExtra}
       </div>
 
       <div
-        className="overflow-hidden rounded-xl bg-white shadow"
         style={{
           height: "calc(100vh - 280px)",
           width: "100%",
@@ -157,7 +162,8 @@ export function EditableGridTable<T>({
         <AgGridReact
           ref={gridRef}
           modules={[AllCommunityModule]}
-          theme={themeAlpine}
+          theme={gridTheme}
+          localeText={gridLocale}
           rowData={rowData}
           columnDefs={columnDefs}
           defaultColDef={{

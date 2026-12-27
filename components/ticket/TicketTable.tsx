@@ -15,8 +15,7 @@ interface TicketTableProps {
   tickets: Ticket[];
   loading: boolean;
   searchQuery: string;
-  onDelete: (ticketId: number) => void;
-  deletingId: number | null;
+  onDelete: (ticket: Ticket) => void;
 }
 
 export function TicketTable({
@@ -24,7 +23,6 @@ export function TicketTable({
   loading,
   searchQuery,
   onDelete,
-  deletingId,
 }: TicketTableProps) {
   const navigate = useNavigate();
 
@@ -41,7 +39,7 @@ export function TicketTable({
         minWidth: 180,
       },
       {
-        headerName: "오픈일시",
+        headerName: "예매 일정",
         minWidth: 300,
         autoHeight: true,
         wrapText: true,
@@ -90,7 +88,7 @@ export function TicketTable({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Spinner color="info" size="xl" />
+        <Spinner size="xl" />
       </div>
     );
   }
@@ -98,7 +96,7 @@ export function TicketTable({
   if (tickets.length === 0) {
     return (
       <div className="py-16 text-center text-gray-500">
-        조회된 티켓이 없습니다.
+        티켓이 없습니다. 다른 장르나 탭을 보거나 ‘티켓 추가’를 누르세요.
       </div>
     );
   }
@@ -109,13 +107,10 @@ export function TicketTable({
       columns={columns}
       searchText={searchQuery}
       getRowId={(ticket) => ticket.ticketId}
-      deletingId={deletingId}
       onRowClick={(ticket) => {
         navigate(`/ticket/${ticket.ticketId}/edit`);
       }}
-      onDelete={(ticket) => {
-        onDelete(ticket.ticketId);
-      }}
+      onDelete={onDelete}
     />
   );
 }
