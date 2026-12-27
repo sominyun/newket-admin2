@@ -35,7 +35,9 @@ export function TicketDeleteModal({
     <AppModal
       title="티켓을 삭제할까요?"
       size="md"
-      onClose={onClose}
+      onClose={() => {
+        if (!deleting) onClose();
+      }}
       action={
         <Button
           type="button"
