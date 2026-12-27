@@ -17,6 +17,9 @@ export interface TicketChanges {
 const toTime = ({ day, time }: TicketEventSchedule) =>
   `${day}T${time.slice(0, 5)}`;
 
+const toSaleKey = (schedule: TicketSaleSchedule) =>
+  `${toTime(schedule)} ${schedule.type.includes("선예매")}`;
+
 const toSaleSchedules = (ticket: CreateTicketRequest) =>
   ticket.ticketSaleUrls.flatMap((saleUrl) => saleUrl.ticketSaleSchedules);
 
@@ -38,7 +41,7 @@ export function mergeCrawledTicket(
 ): CreateTicketRequest {
   const saleTypes = new Map(
     toSaleSchedules(ticket).map((schedule) => [
-      toTime(schedule),
+      toSaleKey(schedule),
       schedule.type,
     ]),
   );
@@ -59,7 +62,7 @@ export function mergeCrawledTicket(
           .map((schedule) => ({
             ...schedule,
             type:
-              saleTypes.get(toTime(schedule)) ??
+              saleTypes.get(toSaleKey(schedule)) ??
               (firstSale && toTime(schedule) > firstSale
                 ? toAdditionalSaleType(
                     schedule.type,

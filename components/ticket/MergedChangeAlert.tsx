@@ -6,10 +6,26 @@ import {
 
 export function MergedChangeAlert({ changes }: { changes: TicketChanges }) {
   const sections = [
-    { label: "예매 일정", items: changes.sales, id: "sale-section" },
-    { label: "예매처", items: changes.providers, id: "sale-section" },
-    { label: "공연 일시", items: changes.events, id: "event-section" },
-    { label: "아티스트", items: changes.artists, id: "artist-section" },
+    {
+      label: "예매 일정",
+      items: changes.sales,
+      target: "#sale-section [data-new]",
+    },
+    {
+      label: "예매처",
+      items: changes.providers,
+      target: "#sale-section > [data-new]",
+    },
+    {
+      label: "공연 일시",
+      items: changes.events,
+      target: "#event-section [data-new]",
+    },
+    {
+      label: "아티스트",
+      items: changes.artists,
+      target: "#artist-section [data-new]",
+    },
   ].filter(({ items }) => items.length > 0);
 
   return (
@@ -25,7 +41,7 @@ export function MergedChangeAlert({ changes }: { changes: TicketChanges }) {
             <strong>공지의 내용이 이 티켓에 모두 등록되어 있습니다.</strong>
           )}
         </p>
-        {sections.map(({ label, items, id }) => (
+        {sections.map(({ label, items, target }) => (
           <Button
             key={label}
             type="button"
@@ -33,7 +49,7 @@ export function MergedChangeAlert({ changes }: { changes: TicketChanges }) {
             color="light"
             onClick={() =>
               document
-                .querySelector(`#${id} [data-new]`)
+                .querySelector(target)
                 ?.scrollIntoView({ behavior: "smooth", block: "center" })
             }
           >
