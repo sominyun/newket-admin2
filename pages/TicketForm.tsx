@@ -730,35 +730,31 @@ const TicketForm: React.FC = () => {
 
   const addArtistFromSearch = (artist: Artist) => {
     setForm((prev) => {
-      const exists = prev.artists.some(
+      const existingIndex = prev.artists.findIndex(
         (item) => item.artistId === artist.artistId,
       );
-
-      if (exists) {
-        return {
-          ...prev,
-          artists: prev.artists.map((item) =>
-            item.artistId === artist.artistId ? artist : item,
-          ),
-        };
-      }
-
+      const others = prev.artists.filter((_, i) => i !== existingIndex);
       const { order } = artist;
       const index =
-        order == null
-          ? prev.artists.length
-          : prev.artists.reduce(
+        order != null
+          ? others.reduce(
               (last, item, i) =>
                 item.order != null && item.order < order ? i + 1 : last,
               0,
-            );
+            )
+          : existingIndex >= 0
+            ? existingIndex
+            : others.length;
 
       return {
         ...prev,
         artists: [
-          ...prev.artists.slice(0, index),
-          artist,
-          ...prev.artists.slice(index),
+          ...others.slice(0, index),
+          {
+            ...artist,
+            role: prev.artists[existingIndex]?.role || artist.role,
+          },
+          ...others.slice(index),
         ],
       };
     });
