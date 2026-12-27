@@ -368,11 +368,7 @@ function PlaceSearchField({
           onSelect(e.target.value);
           setShowResults(true);
         }}
-        onFocus={() => {
-          if (results.length > 0) {
-            setShowResults(true);
-          }
-        }}
+        onFocus={() => setShowResults(true)}
         placeholder="장소명을 입력하세요"
         autoComplete="off"
       />
@@ -389,7 +385,6 @@ function PlaceSearchField({
                 onClick={() => {
                   setQuery(place.placeName);
                   onSelect(place.placeName);
-                  setResults([]);
                   setShowResults(false);
                 }}
               >
@@ -486,11 +481,7 @@ function ArtistSearchField({
             setQuery(e.target.value);
             setShowResults(true);
           }}
-          onFocus={() => {
-            if (results.length > 0) {
-              setShowResults(true);
-            }
-          }}
+          onFocus={() => setShowResults(true)}
           aria-label="아티스트 검색"
           placeholder="아티스트명을 입력하세요"
           autoComplete="off"
