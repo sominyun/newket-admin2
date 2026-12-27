@@ -392,18 +392,22 @@ function PlaceSearchField({
               </button>
             </li>
           ))}
-          <li>
-            <button
-              type="button"
-              className="text-primary-600 w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
-              onClick={() => {
-                onCreate(debouncedQuery.trim());
-                setShowResults(false);
-              }}
-            >
-              ‘{debouncedQuery.trim()}’ 새 장소로 추가
-            </button>
-          </li>
+          {!results.some(
+            ({ placeName }) => placeName === debouncedQuery.trim(),
+          ) && (
+            <li>
+              <button
+                type="button"
+                className="text-primary-600 w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
+                onClick={() => {
+                  onCreate(debouncedQuery.trim());
+                  setShowResults(false);
+                }}
+              >
+                ‘{debouncedQuery.trim()}’ 새 장소로 추가
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>
