@@ -1017,7 +1017,7 @@ const TicketForm: React.FC = () => {
       <Select
         id="genre"
         value={form.genre}
-        disabled={isEdit}
+        disabled={isEdit || crawling}
         onChange={(e) => {
           const newGenre = e.target.value as Genre;
           setForm({
@@ -1698,14 +1698,16 @@ const TicketForm: React.FC = () => {
               </section>
 
               <div className="flex gap-3">
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" disabled={submitting || crawling}>
                   {submitting
                     ? isEdit
                       ? "수정하는 중..."
                       : "추가하는 중..."
-                    : isEdit
-                      ? "티켓 수정"
-                      : "티켓 추가"}
+                    : crawling
+                      ? "등록된 티켓 확인 중..."
+                      : isEdit
+                        ? "티켓 수정"
+                        : "티켓 추가"}
                 </Button>
                 <Button
                   type="button"
