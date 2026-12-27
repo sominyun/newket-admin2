@@ -1,10 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { chapters } from "../components/guide/chapters";
 import { AdminNavbar } from "../components/layout/AdminNavbar";
 
+const sectionIds = chapters.flatMap(({ sections }) =>
+  sections.map(({ id }) => id),
+);
+
 export default function Guide() {
   const { hash } = useLocation();
+  const [currentId, setCurrentId] = useState(sectionIds[0]);
+  const tocRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (hash) {
@@ -12,11 +18,35 @@ export default function Guide() {
     }
   }, [hash]);
 
+  useEffect(() => {
+    const updateCurrentId = () => {
+      const passedIds = sectionIds.filter(
+        (id) => document.getElementById(id)!.getBoundingClientRect().top < 100,
+      );
+      const isAtBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 1;
+      setCurrentId(
+        (isAtBottom ? sectionIds : passedIds).slice(-1)[0] ?? sectionIds[0],
+      );
+    };
+
+    window.addEventListener("scroll", updateCurrentId, { passive: true });
+    return () => window.removeEventListener("scroll", updateCurrentId);
+  }, []);
+
+  useEffect(() => {
+    const toc = tocRef.current;
+    const link = toc?.querySelector<HTMLElement>("[aria-current]");
+    if (toc && link) toc.scrollTop = link.offsetTop - toc.clientHeight / 2;
+  }, [currentId]);
+
   return (
     <div className="min-h-screen bg-white">
       <AdminNavbar />
       <div className="mx-auto max-w-7xl gap-10 px-6 lg:flex">
         <nav
+          ref={tocRef}
           aria-label="사용설명서 목차"
           className="shrink-0 space-y-5 py-8 text-sm lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:overflow-y-auto"
         >
@@ -30,7 +60,14 @@ export default function Guide() {
                   <li key={section.id}>
                     <a
                       href={`#${section.id}`}
-                      className="block py-1 pl-4 text-gray-600 hover:text-primary-600"
+                      aria-current={
+                        section.id === currentId ? "location" : undefined
+                      }
+                      className={`-ml-px block border-l py-1 pl-4 ${
+                        section.id === currentId
+                          ? "border-primary-600 bg-primary-50 text-primary-600 font-medium"
+                          : "hover:text-primary-600 border-transparent text-gray-600"
+                      }`}
                     >
                       {section.title}
                     </a>
