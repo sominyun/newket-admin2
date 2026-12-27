@@ -145,7 +145,7 @@ Color has a job, never decoration. Use theme tokens, and pair every status color
 
 ### Check before saying it's done
 
-Open the rendered screen with real data, long text, and a 390px width. A passing build says nothing about design. `npm run lint` catches wrong button colors, colors outside the table, and dialogs built without `AppModal`. Then answer each question:
+Open the rendered screen with real data, long text, and a 390px width. A passing build says nothing about design. `npm run lint` catches only wrong button colors, some of the colors outside the table, and direct use of flowbite's `Modal`. Check the rest yourself by answering each question:
 
 1. Does anything appear, or do anything, twice?
 2. Is there exactly one primary action?

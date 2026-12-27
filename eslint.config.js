@@ -38,7 +38,7 @@ export default tseslint.config(
         },
         {
           selector:
-            "Literal[value=/(^|[ :])(bg|text|border|ring)-(blue|amber|orange|teal|sky|indigo|purple|pink)-/]",
+            ":matches(Literal[value=/(^|[ :])(bg|text|border|ring)-(blue|amber|orange|teal|sky|indigo|purple|pink)-/], TemplateElement[value.raw=/(^|[ :])(bg|text|border|ring)-(blue|amber|orange|teal|sky|indigo|purple|pink)-/])",
           message:
             "정해진 색만 씁니다. 파란색은 primary-*를 쓰세요. (CLAUDE.md 8. Color)",
         },
