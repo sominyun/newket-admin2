@@ -1,5 +1,5 @@
 import { Alert, Button, Label, Spinner, TextInput } from "flowbite-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArtistProfilePicker } from "../common/ArtistProfilePicker";
 import { ArtistThumbnail } from "../common/ArtistThumbnail";
 import { HelpTip } from "../common/HelpTip";
@@ -43,6 +43,14 @@ function ArtistSuggestionForm({
   const [query, setQuery] = useState(artist.query ?? artist.name);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const pickProfile = (index: number) => {
     setPickedIndex(index);
@@ -64,7 +72,7 @@ function ArtistSuggestionForm({
         nickname: nickname.trim() || null,
         imageUrl: imageUrl.trim() || null,
       });
-      onResolve(created);
+      if (mountedRef.current) onResolve(created);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "아티스트 추가에 실패했습니다.",

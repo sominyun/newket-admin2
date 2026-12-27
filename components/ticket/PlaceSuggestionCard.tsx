@@ -6,7 +6,7 @@ import {
   Spinner,
   TextInput,
 } from "flowbite-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPlace, suggestPlace } from "../../src/api/placeApi";
 import type { PlaceSuggestion, PlaceTableDto } from "../../src/api/types";
 import { Panel } from "../common/Panel";
@@ -27,6 +27,14 @@ export function PlaceSuggestionCard({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const search = useCallback(async (text: string) => {
     setLoading(true);
@@ -54,13 +62,12 @@ export function PlaceSuggestionCard({
     setError(null);
 
     try {
-      onResolve(
-        await createPlace({
-          id: 0,
-          placeName: placeName.trim(),
-          url: url.trim(),
-        }),
-      );
+      const created = await createPlace({
+        id: 0,
+        placeName: placeName.trim(),
+        url: url.trim(),
+      });
+      if (mountedRef.current) onResolve(created);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "장소 추가에 실패했습니다.",
