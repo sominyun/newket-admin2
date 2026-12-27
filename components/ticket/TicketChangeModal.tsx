@@ -24,6 +24,9 @@ const formatSchedule = ({ day, time }: TicketEventSchedule) => {
   return `${day.replace(/-/g, ".")} (${weekday}) ${time.slice(0, 5)}`;
 };
 
+const bySchedule = (a: TicketEventSchedule, b: TicketEventSchedule) =>
+  `${a.day}${a.time}`.localeCompare(`${b.day}${b.time}`);
+
 const toArtistName = (name: string) =>
   name.match(/\*\*([^*]+)\*\*/)?.[1] ?? name;
 
@@ -139,9 +142,7 @@ export function TicketChangeModal({
   const saleSendTime = nextSendTime(SALE_SEND_HOUR);
   const artistSendTime = nextSendTime(ARTIST_SEND_HOUR);
 
-  const sales = [...changes.sales].sort((a, b) =>
-    `${a.day}${a.time}`.localeCompare(`${b.day}${b.time}`),
-  );
+  const sales = [...changes.sales].sort(bySchedule);
   const toSaleItems = (schedules: typeof sales) => [
     ...new Set(
       schedules.map(
@@ -152,8 +153,9 @@ export function TicketChangeModal({
   const upcomingSales = sales.filter((sale) => isAfter(sale, saleSendTime));
   const earlySales = sales.filter((sale) => !isAfter(sale, saleSendTime));
   const artistNames = changes.artists.map(({ name }) => toArtistName(name));
-  const events = changes.events.map(formatSchedule);
+  const events = [...changes.events].sort(bySchedule).map(formatSchedule);
 
+  const reserveSale = upcomingSales.length > 0 && Boolean(notifySale);
   const canNotify = upcomingSales.length > 0 || artistNames.length > 0;
   const hasSimpleChange =
     earlySales.length + events.length + changes.providers.length > 0;
@@ -177,14 +179,14 @@ export function TicketChangeModal({
           type="button"
           disabled={undecided || submitting}
           onClick={() =>
-            onSave({ sale: Boolean(notifySale), artist: Boolean(notifyArtist) })
+            onSave({ sale: reserveSale, artist: Boolean(notifyArtist) })
           }
         >
           {submitting
             ? "수정하는 중..."
             : undecided
               ? "티켓 수정"
-              : notifySale || notifyArtist
+              : reserveSale || notifyArtist
                 ? "수정하고 알림 예약"
                 : "알림 없이 수정"}
         </Button>
