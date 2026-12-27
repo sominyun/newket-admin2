@@ -6,6 +6,9 @@
 
 <br>
 
+## 사용설명서
+https://newket-admin2-teamnewketonly.vercel.app/guide
+
 ## 주요 기능
 
 ### 티켓 관리 (Ticket DB)
