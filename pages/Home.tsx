@@ -35,6 +35,7 @@ const Home: React.FC = () => {
   );
   const [showNotifications, setShowNotifications] = useState(false);
   const requestIdRef = useRef(0);
+  const notificationRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (state) navigate("/", { replace: true });
@@ -77,10 +78,22 @@ const Home: React.FC = () => {
   }, [loadTickets]);
 
   const loadNotifications = useCallback(async () => {
+    const requestId = ++notificationRequestIdRef.current;
+
     try {
-      setNotifications(await getReservedNotifications());
+      const response = await getReservedNotifications();
+
+      if (requestId !== notificationRequestIdRef.current) {
+        return;
+      }
+
+      setNotifications(response);
       setNotificationError(null);
     } catch (err) {
+      if (requestId !== notificationRequestIdRef.current) {
+        return;
+      }
+
       setNotifications([]);
       setNotificationError(
         err instanceof Error
