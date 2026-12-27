@@ -112,11 +112,17 @@ function GroupArtistCard({
 
 export function GroupCrawlPanel({
   group,
+  hasOtherProfiles,
+  saving,
+  setSaving,
   onSaved,
   onSkipMembers,
   onClose,
 }: {
   group: CrawledGroup;
+  hasOtherProfiles: boolean;
+  saving: boolean;
+  setSaving: (saving: boolean) => void;
   onSaved: (artists: ArtistTableDto[], message: string) => void;
   onSkipMembers: () => void;
   onClose: () => void;
@@ -129,11 +135,11 @@ export function GroupCrawlPanel({
   const [choices, setChoices] = useState<Choice[]>(() =>
     artists.map(getDefaultChoice),
   );
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const name = group.artist.crawled.name;
   const uncheckedCount = choices.filter((choice) => choice === null).length;
+  const isNewGroup = choices[0] === group.artist.crawled;
 
   const handleSave = async () => {
     const [groupArtist, ...members] = choices.filter(
@@ -161,6 +167,7 @@ export function GroupCrawlPanel({
       setError(
         err instanceof Error ? err.message : "그룹 저장에 실패했습니다.",
       );
+    } finally {
       setSaving(false);
     }
   };
@@ -205,14 +212,16 @@ export function GroupCrawlPanel({
         >
           {saving ? "저장 중..." : "그룹과 멤버 저장"}
         </Button>
-        <Button
-          size="xs"
-          color="light"
-          disabled={saving}
-          onClick={onSkipMembers}
-        >
-          멤버 없이 추가
-        </Button>
+        {(isNewGroup || hasOtherProfiles) && (
+          <Button
+            size="xs"
+            color="light"
+            disabled={saving}
+            onClick={onSkipMembers}
+          >
+            멤버 없이 추가
+          </Button>
+        )}
         {uncheckedCount > 0 && (
           <p className="text-sm text-gray-500">
             확인이 필요한 {uncheckedCount}건을 골라야 저장됩니다.

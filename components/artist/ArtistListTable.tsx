@@ -244,9 +244,13 @@ export function ArtistListTable() {
                 placeholder="추가할 아티스트명을 입력하세요"
                 value={crawlQuery}
                 onChange={(e) => setCrawlQuery(e.currentTarget.value)}
-                disabled={crawling}
+                disabled={crawling || saving}
               />
-              <Button type="submit" color="light" disabled={crawling}>
+              <Button
+                type="submit"
+                color="light"
+                disabled={crawling || saving}
+              >
                 {crawling ? "크롤링 중..." : "크롤링으로 가져오기"}
               </Button>
               <HelpTip
@@ -257,6 +261,9 @@ export function ArtistListTable() {
             {group && (
               <GroupCrawlPanel
                 group={group}
+                hasOtherProfiles={profiles.length > 1}
+                saving={saving}
+                setSaving={setSaving}
                 onSaved={handleGroupSaved}
                 onSkipMembers={() =>
                   profiles.length === 1
