@@ -31,6 +31,11 @@ export function EventTimeFiller({
 
   if (emptySchedules.length === 0) return null;
 
+  const handleRemoveEmpty = () => {
+    const remaining = schedules.filter(({ day, time }) => !day || time);
+    onChange(remaining.length > 0 ? remaining : [{ day: "", time: "" }]);
+  };
+
   const handleFill = () => {
     const times = weekdays.flatMap((weekday) =>
       parseTimes(weeklyTimes[weekday] ?? ""),
@@ -98,9 +103,7 @@ export function EventTimeFiller({
                 type="button"
                 size="xs"
                 color="light"
-                onClick={() =>
-                  onChange(schedules.filter(({ day, time }) => !day || time))
-                }
+                onClick={handleRemoveEmpty}
               >
                 시간 없는 날짜 삭제
               </Button>
